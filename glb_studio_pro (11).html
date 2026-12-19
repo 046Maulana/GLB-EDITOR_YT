@@ -1,0 +1,2984 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLB Studio Pro - Inspector & Animation Generator 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f5f7',
+                            500: '#0C0C0C',
+                            600: '#0C0C0C',
+                            700: '#000000',
+                            accent: '#0C0C0C'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Three.js Core & Addons (Unified CDN + Synchronous Fallback) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script>
+        if (typeof window.THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/meshoptimizer@0.18.1/meshopt_decoder.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+
+        .height-badge {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] { -moz-appearance: textfield; }
+
+        input[type=range] {
+            accent-color: #0C0C0C;
+        }
+
+        @keyframes progressStripe {
+            0% { background-position: 0 0; }
+            100% { background-position: 28px 0; }
+        }
+        .animate-progress-stripes {
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.16) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.16) 50%,
+                rgba(255, 255, 255, 0.16) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 28px 28px;
+            animation: progressStripe 0.8s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#F2F3F5] text-[#0C0C0C] min-h-screen lg:h-screen flex flex-col lg:flex-row lg:overflow-hidden p-0 lg:p-3.5 gap-0 lg:gap-4 select-none antialiased">
+
+    <!-- Floating Black Left Navigation Rail (Desktop - Inspired by F. Reference UI) -->
+    <nav class="hidden lg:flex w-[74px] bg-[#0C0C0C] text-white rounded-[28px] flex-col items-center py-6 justify-between shrink-0 shadow-xl shadow-black/15 z-30">
+        <!-- Brand Monogram -->
+        <button onclick="toggleSidebar()" title="Buka / Tutup Kartu Editor" class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+            <span class="font-extrabold text-2xl tracking-tighter leading-none">G.</span>
+        </button>
+
+        <!-- Primary Icon Links -->
+        <div class="flex flex-col items-center gap-3 w-full px-2">
+            <button onclick="openSidebarAndSwitchTab('tab-metrics')" id="rail-tab-metrics" title="Ukuran & Dimensi" class="rail-btn w-11 h-11 rounded-2xl bg-white text-[#0C0C0C] flex items-center justify-center transition shadow-md">
+                <i class="fa-solid fa-house text-sm"></i>
+            </button>
+            <button onclick="openSidebarAndSwitchTab('tab-transform')" id="rail-tab-transform" title="Transform & Orientasi" class="rail-btn w-11 h-11 rounded-2xl text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+                <i class="fa-solid fa-compass text-base"></i>
+            </button>
+            <button onclick="openSidebarAndSwitchTab('tab-materials')" id="rail-tab-materials" title="Material & Warna" class="rail-btn w-11 h-11 rounded-2xl text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+                <i class="fa-solid fa-palette text-sm"></i>
+            </button>
+            <button onclick="openAutoRigModal()" title="Auto-Rig & Animasi Natural" class="w-11 h-11 rounded-2xl text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+            </button>
+            <button onclick="toggleSidebar()" id="railToggleSidebarBtn" title="Tutup / Buka Panel Editor" class="w-11 h-11 rounded-2xl text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+                <i class="fa-solid fa-panel-left text-sm" id="railToggleIcon"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Export Action -->
+        <button onclick="exportGLB()" title="Ekspor GLB" class="w-11 h-11 rounded-2xl text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+            <i class="fa-solid fa-arrow-right-from-bracket text-sm"></i>
+        </button>
+    </nav>
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden bg-white border-b border-gray-100 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        <div class="flex items-center gap-2.5">
+            <button onclick="toggleSidebar()" class="w-9 h-9 rounded-xl bg-[#0C0C0C] text-white flex items-center justify-center font-extrabold text-base shadow-sm" id="mobileMenuBtn" title="Buka / Tutup Kartu Editor">
+                G.
+            </button>
+            <div>
+                <h1 class="font-bold text-sm text-[#0C0C0C] leading-tight">GLB Studio Pro</h1>
+                <p class="text-[10px] text-gray-500">Tap G. untuk buka/tutup editor</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <label for="fileInput" class="cursor-pointer bg-[#F5F5F7] hover:bg-gray-200 text-[#0C0C0C] text-xs font-bold px-3 py-2 rounded-xl transition">
+                Buka
+            </label>
+            <button onclick="exportAllGLB()" id="mobileExportAllBtn" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-2 rounded-xl shadow-sm transition">
+                Semua
+            </button>
+            <button type="button" onclick="exportGLB()" id="mobileExportBtn" class="bg-[#0C0C0C] hover:bg-neutral-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                Ekspor GLB
+            </button>
+        </div>
+    </header>
+
+    <!-- Main White Canvas Container -->
+    <div class="flex-1 bg-white lg:rounded-[30px] shadow-xs border border-gray-100/80 flex flex-col lg:overflow-hidden relative">
+
+        <!-- Single Hidden File Input (Supports Multiple GLB/GLTF Files) -->
+        <input type="file" id="fileInput" accept=".glb,.gltf" multiple class="hidden">
+
+        <!-- Dashboard Content Grid -->
+        <div class="flex-1 flex flex-col p-3.5 sm:p-5 lg:p-6 gap-4 lg:overflow-hidden">
+
+            <!-- TOP ROW: Compact Greeting Banner + Search & KPI Cards -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 shrink-0">
+                <!-- Left Top: Greeting & Quick Actions (7 cols) -->
+                <div class="lg:col-span-7 flex flex-col gap-2.5">
+                    <div class="bg-[#F5F5F7] rounded-[22px] px-4 sm:px-5 py-3 flex items-center justify-between relative overflow-hidden">
+                        <div class="z-10 max-w-[68%]">
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#0C0C0C]">Halo Creator!</h2>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#0C0C0C] border border-gray-200">Studio 3D</span>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">Kelola ukuran, arah depan &amp; animasi model GLB.</p>
+                        </div>
+
+                        <!-- Monochrome Line Art Character Illustration -->
+                        <svg class="w-20 h-16 sm:w-24 sm:h-18 shrink-0 -mb-3" viewBox="0 0 140 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M48 120C48 98 62 88 82 88C102 88 116 98 116 120" fill="#0C0C0C"/>
+                            <path d="M53 96L35 66" stroke="#0C0C0C" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M53 96L35 66" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M35 66C32 61 27 54 26 51M35 66C35 59 33 50 33 47M35 66C38 59 39 51 40 49M35 66C41 61 44 56 46 54" stroke="#0C0C0C" stroke-width="2" stroke-linecap="round"/>
+                            <rect x="77" y="74" width="10" height="16" rx="4" fill="white" stroke="#0C0C0C" stroke-width="2.2"/>
+                            <rect x="65" y="34" width="34" height="44" rx="17" fill="white" stroke="#0C0C0C" stroke-width="2.4"/>
+                            <path d="M64 42C62 32 68 23 82 23C96 23 102 31 100 41C95 36 72 36 64 42Z" fill="#0C0C0C"/>
+                            <circle cx="75" cy="52" r="6" fill="white" stroke="#0C0C0C" stroke-width="2"/>
+                            <circle cx="90" cy="52" r="6" fill="white" stroke="#0C0C0C" stroke-width="2"/>
+                            <line x1="81" y1="52" x2="84" y2="52" stroke="#0C0C0C" stroke-width="2"/>
+                            <circle cx="75" cy="52" r="1.5" fill="#0C0C0C"/>
+                            <circle cx="90" cy="52" r="1.5" fill="#0C0C0C"/>
+                            <path d="M77 65C80 68 85 68 88 65" stroke="#0C0C0C" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+
+                    <!-- Active Model Quick Bar -->
+                    <div class="bg-[#F5F5F7] rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-2xs border border-gray-100">
+                                <i class="fa-solid fa-cube text-[#0C0C0C] text-xs"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-[#0C0C0C] leading-tight">Workspace GLB / GLTF</div>
+                                <div class="text-[10px] text-gray-500">Multi-File &amp; Batch Edit</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <label for="fileInput" class="cursor-pointer bg-[#0C0C0C] hover:bg-neutral-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-xs">
+                                <i class="fa-solid fa-folder-open text-[10px]"></i>
+                                <span>Buka File</span>
+                            </label>
+                            <button onclick="loadSampleModel('tower')" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition" title="Contoh Menara">
+                                Menara
+                            </button>
+                            <button onclick="loadSampleModel('robot')" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition" title="Contoh Robot">
+                                Robot
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Top: Search/Drop Bar + KPI Dimension Cards (5 cols) -->
+                <div class="lg:col-span-5 flex flex-col gap-2.5">
+                    <div class="flex items-center gap-2">
+                        <label for="fileInput" class="flex-1 bg-[#F5F5F7] hover:bg-gray-200/70 transition rounded-2xl px-3.5 py-2 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-magnifying-glass text-gray-500 text-xs"></i>
+                            <span class="text-xs text-gray-500 truncate">Seret &amp; lepas banyak file .GLB / .GLTF ke canvas...</span>
+                        </label>
+                        <div class="hidden sm:flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="exportAllGLB()" id="exportAllBtn" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-2xl items-center gap-1.5 transition shadow-xs active:scale-95">
+                                <i class="fa-solid fa-boxes-packing text-[11px]"></i> Ekspor Semua (<span id="exportAllCount">0</span>)
+                            </button>
+                            <button type="button" onclick="exportGLB()" id="exportBtn" class="hidden lg:flex bg-[#0C0C0C] hover:bg-neutral-800 text-white text-xs font-semibold px-3.5 py-2 rounded-2xl items-center gap-1.5 transition shadow-xs active:scale-95">
+                                <i class="fa-solid fa-file-export text-[10px]"></i> Ekspor GLB
+                            </button>
+                            <button onclick="toggleHeightGauge()" class="w-9 h-9 rounded-full bg-[#F5F5F7] hover:bg-gray-200 flex items-center justify-center text-[#0C0C0C] transition" title="Meteran Ketinggian">
+                                <i class="fa-regular fa-bell text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards: Tinggi (Y), Lebar (X), Panjang (Z) -->
+                    <div class="grid grid-cols-3 gap-2 flex-1">
+                        <div class="bg-[#F5F5F7] rounded-[18px] px-3 py-2.5 flex items-center justify-between">
+                            <span id="valHeight" class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0C0C0C]">0.00</span>
+                            <span class="text-[10px] font-medium text-gray-500 leading-tight text-right">Tinggi (Y)<br>Meter</span>
+                        </div>
+                        <div class="bg-[#F5F5F7] rounded-[18px] px-3 py-2.5 flex items-center justify-between">
+                            <span id="valWidth" class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0C0C0C]">0.00</span>
+                            <span class="text-[10px] font-medium text-gray-500 leading-tight text-right">Lebar (X)<br>Meter</span>
+                        </div>
+                        <div class="bg-[#F5F5F7] rounded-[18px] px-3 py-2.5 flex items-center justify-between">
+                            <span id="valDepth" class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0C0C0C]">0.00</span>
+                            <span class="text-[10px] font-medium text-gray-500 leading-tight text-right">Panjang (Z)<br>Meter</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAIN FULL-SCREEN 3D PREVIEW + FLOATING OVERLAY EDITOR CARD ON THE LEFT -->
+            <div class="relative flex-1 min-h-[560px] h-[68vh] lg:h-full lg:min-h-0 flex flex-col">
+
+                <!-- FULL-SCREEN 3D VIEWPORT BACKGROUND -->
+                <main id="viewportWrapper" class="relative w-full h-full flex-1 bg-[#090d16] rounded-[26px] overflow-hidden border border-gray-200/80 shadow-inner">
+                    <!-- 3D Canvas Container (Always 100% Width & Height) -->
+                    <div id="canvasContainer" class="w-full h-full min-h-[420px] cursor-grab active:cursor-grabbing"></div>
+
+                    <!-- Floating Toggle Editor Pill Button (Top-Left of 3D Preview when panel is closed) -->
+                    <button id="openEditorFloatingBtn" onclick="toggleSidebar()" title="Buka Kartu Editor di Kiri" class="hidden absolute top-3.5 left-3.5 bg-white/95 hover:bg-white text-[#0C0C0C] text-xs font-extrabold px-3.5 py-2.5 rounded-2xl shadow-xl border border-gray-200 flex items-center gap-2 z-20 transition cursor-pointer">
+                        <i class="fa-solid fa-sliders text-xs"></i>
+                        <span>Buka Editor</span>
+                    </button>
+
+                    <!-- Drag Overlay Drop Area -->
+                    <div id="dragDropOverlay" class="absolute inset-0 bg-black/75 backdrop-blur-sm border-2 border-dashed border-white hidden flex flex-col items-center justify-center z-40 pointer-events-none">
+                        <i class="fa-solid fa-cloud-arrow-up text-4xl md:text-5xl text-white animate-bounce mb-2"></i>
+                        <span class="text-base md:text-lg font-bold text-white">Lepaskan File GLB / GLTF Di Sini</span>
+                        <span class="text-xs text-gray-300 mt-0.5">Bisa unggah banyak file sekaligus</span>
+                    </div>
+
+                    <!-- Height Screen Badge -->
+                    <div id="heightBadge" class="height-badge bg-[#0C0C0C]/90 text-white font-bold text-xs px-3 py-1 rounded-full shadow-lg border border-white/20 flex items-center gap-1.5 z-10 hidden">
+                        <i class="fa-solid fa-arrows-up-down text-[10px]"></i>
+                        <span id="badgeHeightText">Tinggi: 0.00m</span>
+                    </div>
+
+                    <!-- Floating View Controls Toolbar (Top-Right) -->
+                    <div class="absolute top-3.5 right-3.5 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-gray-200 rounded-2xl p-1.5 shadow-lg z-20">
+                        <button onclick="focusOnCharacter(true)" title="Fokus & Zoom ke Karakter" class="w-8 h-8 rounded-xl bg-[#0C0C0C] text-white hover:bg-neutral-800 flex items-center justify-center transition shadow-xs">
+                            <i class="fa-solid fa-crosshairs text-xs"></i>
+                        </button>
+                        <button onclick="resetCameraView()" title="Reset Kamera" class="w-8 h-8 rounded-xl text-gray-600 hover:text-[#0C0C0C] hover:bg-gray-100 flex items-center justify-center transition">
+                            <i class="fa-solid fa-video text-xs"></i>
+                        </button>
+                        <button onclick="toggleGrid()" title="Toggle Grid" class="w-8 h-8 rounded-xl text-gray-600 hover:text-[#0C0C0C] hover:bg-gray-100 flex items-center justify-center transition">
+                            <i class="fa-solid fa-border-all text-xs"></i>
+                        </button>
+                        <button onclick="toggleHeightGauge()" id="btnGauge" title="Meteran Ketinggian" class="w-8 h-8 rounded-xl bg-[#0C0C0C] text-white flex items-center justify-center transition">
+                            <i class="fa-solid fa-ruler-combined text-xs"></i>
+                        </button>
+                        <button onclick="toggleDirectionLabels()" id="btnDirLabels" title="Tampilkan Sisi Depan-Belakang" class="w-8 h-8 rounded-xl bg-[#0C0C0C] text-white flex items-center justify-center transition">
+                            <i class="fa-solid fa-compass text-xs"></i>
+                        </button>
+                        <button onclick="toggleNaturalLightingMode()" id="btnNaturalColor" title="Mode Warna Asli (Anti-Silau)" class="w-8 h-8 rounded-xl text-gray-600 hover:text-[#0C0C0C] hover:bg-gray-100 flex items-center justify-center transition">
+                            <i class="fa-solid fa-droplet text-xs"></i>
+                        </button>
+                        <div class="h-4 w-px bg-gray-200"></div>
+                        <button onclick="toggleEnvironment()" title="Ganti Latar Viewport" class="w-8 h-8 rounded-xl text-gray-700 hover:bg-gray-100 flex items-center justify-center transition">
+                            <i class="fa-solid fa-circle-half-stroke text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Direction Badges Overlays -->
+                    <div id="dirBadgesContainer" class="pointer-events-none z-10">
+                        <div id="badgeFront" class="absolute hidden bg-[#0C0C0C]/90 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow border border-white/25 flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-up text-[9px]"></i> DEPAN (+Z)
+                        </div>
+                        <div id="badgeBack" class="absolute hidden bg-white/90 text-[#0C0C0C] font-semibold text-[10px] px-2.5 py-0.5 rounded-full shadow border border-gray-200 flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-down text-[9px]"></i> BELAKANG (-Z)
+                        </div>
+                        <div id="badgeLeft" class="absolute hidden bg-white/90 text-[#0C0C0C] font-semibold text-[10px] px-2.5 py-0.5 rounded-full shadow border border-gray-200 flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-left text-[9px]"></i> KIRI (-X)
+                        </div>
+                        <div id="badgeRight" class="absolute hidden bg-white/90 text-[#0C0C0C] font-semibold text-[10px] px-2.5 py-0.5 rounded-full shadow border border-gray-200 flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-right text-[9px]"></i> KANAN (+X)
+                        </div>
+                    </div>
+
+                    <!-- FLOATING OVERLAY EDITOR CARD ON THE LEFT (Menimpa di atas Preview 3D) -->
+                    <aside id="sidebar" class="absolute top-3 left-3 bottom-3 w-[calc(100%-1.5rem)] max-w-[350px] sm:max-w-[370px] bg-white/95 backdrop-blur-md border border-gray-200/90 rounded-[24px] shadow-2xl shadow-black/30 flex flex-col p-3.5 sm:p-4 gap-2.5 z-30 transition-all duration-200 ease-out">
+
+                        <!-- Floating Card Header with Close Button -->
+                        <div class="flex items-center justify-between shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-[#0C0C0C] text-white flex items-center justify-center text-[11px] font-extrabold">
+                                    <i class="fa-solid fa-sliders"></i>
+                                </span>
+                                <h3 class="text-sm font-extrabold text-[#0C0C0C] tracking-tight">Tools &amp; Editor</h3>
+                            </div>
+                            <button onclick="toggleSidebar()" title="Tutup Kartu Editor (Full Preview)" class="bg-[#F5F5F7] hover:bg-[#0C0C0C] hover:text-white text-gray-700 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+                                <span>Tutup</span>
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- MULTI-CHARACTER CARDS DECK -->
+                        <div id="characterDeckSection" class="space-y-1.5 shrink-0">
+                            <div class="flex items-center justify-between px-1">
+                                <span class="text-[11px] font-extrabold text-[#0C0C0C] flex items-center gap-1.5">
+                                    <i class="fa-solid fa-users text-xs"></i> Daftar Karakter (<span id="charDeckCount">0</span>)
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="exportAllGLB()" id="btnDeckExportAll" class="hidden text-[10px] font-bold text-emerald-600 hover:text-emerald-800 flex items-center gap-1">
+                                        <i class="fa-solid fa-download text-[9px]"></i> Unduh Semua
+                                    </button>
+                                    <button type="button" onclick="clearAllCharacters()" id="btnClearAllChars" class="hidden text-[10px] font-semibold text-rose-500 hover:text-rose-700">
+                                        Hapus Semua
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Batch Edit All Switch Banner -->
+                            <label id="batchEditBanner" class="hidden bg-amber-50 border border-amber-200/90 rounded-xl px-2.5 py-1.5 flex items-center justify-between cursor-pointer select-none transition">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="chkEditAllMode" onchange="toggleBatchEditMode(this.checked)" class="rounded border-amber-400 text-[#0C0C0C] focus:ring-0">
+                                    <div>
+                                        <span class="text-[11px] font-extrabold text-[#0C0C0C] block leading-tight">Edit Semua Karakter Sekaligus</span>
+                                        <span class="text-[9px] text-amber-800">Ubah tinggi, rotasi, posisi &amp; material serentak</span>
+                                    </div>
+                                </div>
+                                <span id="batchEditBadge" class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-white text-gray-500 border border-amber-200">OFF</span>
+                            </label>
+
+                            <div id="characterCardsList" class="flex gap-2 overflow-x-auto pb-1">
+                                <!-- Character cards dynamically injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Category Tabs -->
+                        <div class="flex items-center gap-3.5 border-b border-gray-200/80 pb-2 text-xs shrink-0">
+                            <button onclick="switchTab('tab-metrics')" id="btn-tab-metrics" class="tab-btn font-bold text-[#0C0C0C] transition cursor-pointer">
+                                Ukuran &amp; Height
+                            </button>
+                            <button onclick="switchTab('tab-transform')" id="btn-tab-transform" class="tab-btn font-medium text-gray-400 hover:text-[#0C0C0C] transition cursor-pointer">
+                                Transform &amp; Orient
+                            </button>
+                            <button onclick="switchTab('tab-materials')" id="btn-tab-materials" class="tab-btn font-medium text-gray-400 hover:text-[#0C0C0C] transition cursor-pointer">
+                                Material
+                            </button>
+                        </div>
+
+                        <!-- Scrollable Editor Tools Inside Floating Card -->
+                        <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5">
+
+                            <!-- TAB 1: METRICS & HEIGHT EDITOR -->
+                            <div id="tab-metrics" class="tab-content space-y-2.5">
+                                <!-- Mesh Stats Card -->
+                                <div class="bg-[#F5F5F7] rounded-2xl p-3 flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                                            <i class="fa-solid fa-layer-group text-[#0C0C0C] text-xs"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-xs font-bold text-[#0C0C0C]">Statistik Mesh</div>
+                                            <div class="text-[10px] text-gray-500">
+                                                Poly: <strong id="valPolys" class="text-[#0C0C0C]">0</strong> &bull; Verts: <strong id="valVerts" class="text-[#0C0C0C]">0</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded-full text-gray-600 border border-gray-200/70">3D Mesh</span>
+                                </div>
+
+                                <!-- Target Height Modifier Card -->
+                                <div class="bg-[#F5F5F7] rounded-2xl p-3 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-7 h-7 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                                                <i class="fa-solid fa-up-long text-[#0C0C0C] text-[11px]"></i>
+                                            </div>
+                                            <div>
+                                                <label class="text-xs font-bold text-[#0C0C0C] block">Ubah Tinggi Total (Y)</label>
+                                                <span class="text-[10px] text-gray-500">Skala ketinggian model presisi</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center gap-2">
+                                        <div class="relative flex-1">
+                                            <input type="number" id="inputTargetHeight" placeholder="Contoh: 10.0" step="0.1" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#0C0C0C] focus:outline-none focus:border-[#0C0C0C] pr-8">
+                                            <span class="absolute right-3 top-1.5 text-xs text-gray-400">m</span>
+                                        </div>
+                                        <button onclick="applyTargetHeight()" class="bg-[#0C0C0C] hover:bg-neutral-800 text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+                                            Set
+                                        </button>
+                                    </div>
+
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" id="chkAspectLock" checked class="rounded border-gray-300 text-[#0C0C0C] focus:ring-0">
+                                        <label for="chkAspectLock" class="text-[11px] text-gray-600">Jaga Proporsi Rasio (Uniform Scale)</label>
+                                    </div>
+
+                                    <!-- Quick Presets -->
+                                    <div class="grid grid-cols-4 gap-1.5 pt-1">
+                                        <button onclick="quickSetHeight(1.0)" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] font-semibold py-1 text-[10px] rounded-lg border border-gray-200/70 transition cursor-pointer">1.0m</button>
+                                        <button onclick="quickSetHeight(5.0)" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] font-semibold py-1 text-[10px] rounded-lg border border-gray-200/70 transition cursor-pointer">5.0m</button>
+                                        <button onclick="quickSetHeight(10.0)" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] font-semibold py-1 text-[10px] rounded-lg border border-gray-200/70 transition cursor-pointer">10.0m</button>
+                                        <button onclick="quickSetHeight(20.0)" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] font-semibold py-1 text-[10px] rounded-lg border border-gray-200/70 transition cursor-pointer">20.0m</button>
+                                    </div>
+                                </div>
+
+                                <!-- Alignment Card -->
+                                <div class="bg-[#F5F5F7] rounded-2xl p-3 space-y-2">
+                                    <div class="text-xs font-bold text-[#0C0C0C]">Posisi &amp; Alignment</div>
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button onclick="alignToGround()" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] font-semibold text-[11px] py-1.5 px-2 rounded-xl border border-gray-200/70 flex items-center justify-center gap-1 transition cursor-pointer">
+                                            <i class="fa-solid fa-down-to-bracket text-[10px]"></i> Rata Lantai
+                                        </button>
+                                        <button onclick="centerModel()" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] font-semibold text-[11px] py-1.5 px-2 rounded-xl border border-gray-200/70 flex items-center justify-center gap-1 transition cursor-pointer">
+                                            <i class="fa-solid fa-crosshairs text-[10px]"></i> Tengah Sumbu
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 2: TRANSFORMS -->
+                            <div id="tab-transform" class="tab-content space-y-2.5 hidden">
+                                <!-- Gizmo Mode Switcher -->
+                                <div class="bg-[#F5F5F7] rounded-2xl p-1.5 flex gap-1">
+                                    <button onclick="setGizmoMode('translate')" id="mode-translate" class="flex-1 py-1 text-xs font-semibold rounded-xl bg-[#0C0C0C] text-white transition">Translate</button>
+                                    <button onclick="setGizmoMode('rotate')" id="mode-rotate" class="flex-1 py-1 text-xs font-semibold rounded-xl text-gray-500 hover:text-[#0C0C0C] transition">Rotate</button>
+                                    <button onclick="setGizmoMode('scale')" id="mode-scale" class="flex-1 py-1 text-xs font-semibold rounded-xl text-gray-500 hover:text-[#0C0C0C] transition">Scale</button>
+                                </div>
+
+                                <!-- Orientation & Mirror Quick Tools -->
+                                <div class="bg-[#F5F5F7] rounded-2xl p-3 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-[#0C0C0C]">Orientasi &amp; Mirror</span>
+                                        <span class="text-[10px] text-gray-500 font-medium">Quick Orient</span>
+                                    </div>
+
+                                    <button onclick="rotateModelY(180)" class="w-full bg-[#0C0C0C] hover:bg-neutral-800 text-white text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-repeat text-[10px]"></i> Putar 180° (Balik Arah)
+                                    </button>
+
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button onclick="rotateModelY(-90)" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200/80 text-[11px] font-semibold py-1.5 rounded-xl flex items-center justify-center gap-1">
+                                            <i class="fa-solid fa-rotate-left text-[10px]"></i> 90° Kiri
+                                        </button>
+                                        <button onclick="rotateModelY(90)" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200/80 text-[11px] font-semibold py-1.5 rounded-xl flex items-center justify-center gap-1">
+                                            <i class="fa-solid fa-rotate-right text-[10px]"></i> 90° Kanan
+                                        </button>
+                                    </div>
+
+                                    <div class="grid grid-cols-3 gap-1 pt-1">
+                                        <button onclick="mirrorModel('x')" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-semibold rounded-lg transition">Mirror X</button>
+                                        <button onclick="mirrorModel('y')" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-semibold rounded-lg transition">Mirror Y</button>
+                                        <button onclick="mirrorModel('z')" class="bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-semibold rounded-lg transition">Mirror Z</button>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-1 pt-1">
+                                        <button onclick="setFrontOrientation('z_pos')" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-medium rounded-lg">Depan (+Z)</button>
+                                        <button onclick="setFrontOrientation('z_neg')" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-medium rounded-lg">Belakang (-Z)</button>
+                                        <button onclick="setFrontOrientation('x_neg')" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-medium rounded-lg">Kiri (-X)</button>
+                                        <button onclick="setFrontOrientation('x_pos')" class="bg-white hover:bg-gray-100 text-[#0C0C0C] border border-gray-200/80 py-1 text-[10px] font-medium rounded-lg">Kanan (+X)</button>
+                                    </div>
+                                </div>
+
+                                <!-- Position / Rotation / Scale Inputs -->
+                                <div class="bg-[#F5F5F7] rounded-2xl p-3 space-y-2">
+                                    <span class="text-[11px] font-bold text-[#0C0C0C] block">Posisi (X, Y, Z)</span>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <input type="number" id="posX" step="0.1" oninput="updateTransformsFromInput()" placeholder="X" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                        <input type="number" id="posY" step="0.1" oninput="updateTransformsFromInput()" placeholder="Y" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                        <input type="number" id="posZ" step="0.1" oninput="updateTransformsFromInput()" placeholder="Z" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                    </div>
+
+                                    <span class="text-[11px] font-bold text-[#0C0C0C] block pt-1">Rotasi (°)</span>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <input type="number" id="rotX" step="5" oninput="updateTransformsFromInput()" placeholder="Rot X" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                        <input type="number" id="rotY" step="5" oninput="updateTransformsFromInput()" placeholder="Rot Y" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                        <input type="number" id="rotZ" step="5" oninput="updateTransformsFromInput()" placeholder="Rot Z" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                    </div>
+
+                                    <span class="text-[11px] font-bold text-[#0C0C0C] block pt-1">Skala</span>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <input type="number" id="sclX" step="0.1" oninput="updateTransformsFromInput()" placeholder="Scl X" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                        <input type="number" id="sclY" step="0.1" oninput="updateTransformsFromInput()" placeholder="Scl Y" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                        <input type="number" id="sclZ" step="0.1" oninput="updateTransformsFromInput()" placeholder="Scl Z" class="w-full bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium text-[#0C0C0C]">
+                                    </div>
+                                </div>
+
+                                <button onclick="resetTransforms()" class="w-full bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] border border-gray-200 text-xs font-semibold py-2 rounded-xl transition">
+                                    Reset Transform ke Default
+                                </button>
+                            </div>
+
+                            <!-- TAB 3: MATERIALS -->
+                            <div id="tab-materials" class="tab-content space-y-2.5 hidden">
+                                <div class="bg-[#F5F5F7] rounded-2xl p-3 space-y-2.5">
+                                    <label class="text-xs font-bold text-[#0C0C0C] block">Pilih Material</label>
+                                    <select id="matSelect" onchange="selectMaterialToEdit()" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-[#0C0C0C] focus:outline-none">
+                                        <option value="">Semua Material (Global)</option>
+                                    </select>
+
+                                    <div class="pt-1 flex items-center justify-between">
+                                        <span class="text-xs font-medium text-gray-600">Warna Utama</span>
+                                        <input type="color" id="matColor" onchange="updateMaterialProperty('color', this.value)" class="w-9 h-6 bg-transparent border-0 cursor-pointer rounded">
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-gray-600 font-medium">Roughness</span>
+                                            <span id="valRoughness" class="font-bold text-[#0C0C0C]">0.50</span>
+                                        </div>
+                                        <input type="range" id="matRoughness" min="0" max="1" step="0.05" value="0.5" oninput="updateMaterialProperty('roughness', this.value)" class="w-full">
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-gray-600 font-medium">Metalness</span>
+                                            <span id="valMetalness" class="font-bold text-[#0C0C0C]">0.50</span>
+                                        </div>
+                                        <input type="range" id="matMetalness" min="0" max="1" step="0.05" value="0.5" oninput="updateMaterialProperty('metalness', this.value)" class="w-full">
+                                    </div>
+
+                                    <div class="pt-2 flex items-center justify-between border-t border-gray-200">
+                                        <span class="text-xs font-medium text-gray-700">Mode Wireframe</span>
+                                        <input type="checkbox" id="matWireframe" onchange="updateMaterialProperty('wireframe', this.checked)" class="rounded border-gray-300 text-[#0C0C0C] focus:ring-0">
+                                    </div>
+
+                                    <!-- Toggle Static Duplicate / Outline Mesh -->
+                                    <div class="pt-2 border-t border-gray-200">
+                                        <button onclick="toggleStaticOverlayMeshes()" id="btnToggleStaticMeshes" class="w-full bg-white hover:bg-[#0C0C0C] hover:text-white text-[#0C0C0C] border border-gray-200 text-[11px] font-semibold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                            <i class="fa-solid fa-eye-slash text-xs"></i>
+                                            <span id="txtToggleStaticMeshes">Sembunyikan Layer Hitam / Statis</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Auto-Rig Promo Banner inside Floating Card -->
+                        <div class="bg-[#F5F5F7] rounded-2xl p-3 flex items-center justify-between gap-2 shrink-0 border border-gray-200/60">
+                            <div class="space-y-1">
+                                <h4 class="text-xs font-extrabold text-[#0C0C0C] leading-tight">Auto-Rig &amp; Gerak Natural!</h4>
+                                <button onclick="openAutoRigModal()" class="bg-[#0C0C0C] hover:bg-neutral-800 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl transition shadow-xs cursor-pointer">
+                                    Buka Wizard
+                                </button>
+                            </div>
+                            <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M8 46C16 44 26 45 32 50C38 45 48 44 56 46V54C48 52 38 53 32 57C26 53 16 52 8 54V46Z" fill="white" stroke="#0C0C0C" stroke-width="2" stroke-linejoin="round"/>
+                                <path d="M32 50V57" stroke="#0C0C0C" stroke-width="2"/>
+                                <path d="M24 38C19 38 16 34 17 29C15 25 18 20 23 20C25 17 30 17 32 20C34 17 39 17 41 20C46 20 49 25 47 29C48 34 45 38 40 38H24Z" fill="white" stroke="#0C0C0C" stroke-width="2"/>
+                                <path d="M32 20V38M25 27C27 29 29 29 31 27M39 27C37 29 35 29 33 27" stroke="#0C0C0C" stroke-width="1.8" stroke-linecap="round"/>
+                                <path d="M32 10V13M20 13L22 15M44 13L42 15M13 22L16 23M51 22L48 23" stroke="#0C0C0C" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </aside>
+                </main>
+
+                <!-- STUDIO ANIMASI 3D BAR (Cleanly Docked Below 3D Viewport, Never Sinking) -->
+                <div id="animDrawer" class="mt-3 bg-[#F5F5F7] rounded-[22px] p-3 sm:p-3.5 border border-gray-200/80 shadow-xs shrink-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-gray-200/80">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-2xs border border-gray-100">
+                                <i class="fa-solid fa-film text-[#0C0C0C] text-xs"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-extrabold text-[#0C0C0C]">Studio Animasi 3D</div>
+                                <div class="text-[10px] text-gray-500">Timeline player, generator &amp; auto-rig natural</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button onclick="openAutoRigModal()" class="bg-[#0C0C0C] hover:bg-neutral-800 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Auto-Rig Natural
+                            </button>
+                            <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-gray-200/80">
+                                <button onclick="switchAnimSubTab('sub-existing')" id="btn-sub-existing" class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#0C0C0C] text-white transition cursor-pointer">
+                                    Bawaan (<span id="animCount">0</span>)
+                                </button>
+                                <button onclick="switchAnimSubTab('sub-generator')" id="btn-sub-generator" class="px-2.5 py-1 text-[10px] font-semibold rounded-lg text-gray-500 hover:text-[#0C0C0C] transition cursor-pointer">
+                                    + Generator
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB TAB 1: EXISTING ANIMATIONS -->
+                    <div id="sub-existing" class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 w-full sm:flex-1">
+                            <select id="animClipSelect" onchange="selectAnimClip(this.value)" class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-[#0C0C0C] focus:outline-none truncate">
+                                <option value="">(Tidak Ada Animasi)</option>
+                            </select>
+
+                            <button onclick="togglePlayAnimation()" id="btnPlayAnim" class="w-9 h-9 rounded-xl bg-[#0C0C0C] hover:bg-neutral-800 text-white flex items-center justify-center transition shrink-0 shadow-xs cursor-pointer">
+                                <i class="fa-solid fa-play text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 w-full sm:w-1/2">
+                            <div class="flex-1 flex items-center gap-2">
+                                <span class="text-[10px] font-semibold text-gray-500 shrink-0">Scrub</span>
+                                <input type="range" id="animScrubber" min="0" max="100" step="0.1" value="0" oninput="scrubAnimation(this.value)" class="w-full">
+                            </div>
+
+                            <select id="animSpeed" onchange="setAnimSpeed(this.value)" class="bg-white border border-gray-200 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-[#0C0C0C]">
+                                <option value="0.5">0.5x</option>
+                                <option value="1.0" selected>1.0x</option>
+                                <option value="1.5">1.5x</option>
+                                <option value="2.0">2.0x</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- SUB TAB 2: ANIMATION GENERATOR -->
+                    <div id="sub-generator" class="hidden flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <span class="text-xs font-semibold text-gray-600 shrink-0">Preset:</span>
+                            <select id="genPreset" class="flex-1 sm:w-48 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#0C0C0C]">
+                                <option value="spin">Rotasi (Spin 360°)</option>
+                                <option value="bounce">Melayang (Float / Bounce)</option>
+                                <option value="pulse">Denyut Skala (Pulse / Scale)</option>
+                                <option value="swing">Ayun (Swing Z-Axis)</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs text-gray-500 font-medium">Durasi:</label>
+                                <input type="number" id="genDuration" value="3.0" step="0.5" class="w-14 bg-white border border-gray-200 rounded-xl px-2 py-1.5 text-xs font-semibold text-[#0C0C0C]">
+                                <span class="text-xs text-gray-500">dtk</span>
+                            </div>
+
+                            <button onclick="generateAndApplyAnimation()" class="bg-[#0C0C0C] hover:bg-neutral-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus text-[10px]"></i> Bake Generator
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-[#0C0C0C] text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transition-all transform translate-y-10 opacity-0 pointer-events-none z-50">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-white text-base"></i>
+        <span id="toastMsg">Pesan Notifikasi</span>
+    </div>
+
+    <!-- AUTO-RIG & SMART ANIMATION WIZARD MODAL -->
+    <div id="autoRigModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white border border-gray-100 rounded-[28px] p-5 md:p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3.5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-[#0C0C0C] text-white flex items-center justify-center">
+                        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-[#0C0C0C] text-sm">Wizard Auto-Rig &amp; Animasi Natural</h3>
+                        <p class="text-[11px] text-gray-500">Pasang kerangka otomatis &amp; bake gerakan natural</p>
+                    </div>
+                </div>
+                <button onclick="closeAutoRigModal()" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-gray-200 text-gray-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3.5 text-xs">
+                <div class="space-y-1.5">
+                    <label class="font-bold text-[#0C0C0C] block">1. Struktur Kaki Model:</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="border border-gray-200 bg-[#F5F5F7] p-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer hover:border-[#0C0C0C]">
+                            <input type="radio" name="rigLegs" value="biped" checked>
+                            <span class="text-[11px] font-semibold text-[#0C0C0C]">Berkaki 2</span>
+                        </label>
+                        <label class="border border-gray-200 bg-[#F5F5F7] p-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer hover:border-[#0C0C0C]">
+                            <input type="radio" name="rigLegs" value="quadruped">
+                            <span class="text-[11px] font-semibold text-[#0C0C0C]">Berkaki 4</span>
+                        </label>
+                        <label class="border border-gray-200 bg-[#F5F5F7] p-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer hover:border-[#0C0C0C]">
+                            <input type="radio" name="rigLegs" value="none">
+                            <span class="text-[11px] font-semibold text-[#0C0C0C]">Melayang</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label class="font-bold text-[#0C0C0C] block">2. Memiliki Tangan?</label>
+                        <select id="rigArms" class="w-full bg-[#F5F5F7] border border-gray-200 rounded-xl p-2.5 font-medium text-[#0C0C0C]">
+                            <option value="yes">Bertangan (Arm Wave)</option>
+                            <option value="no">Tanpa Tangan / Fixed</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="font-bold text-[#0C0C0C] block">3. Engsel &amp; Sendi:</label>
+                        <select id="rigJoints" class="w-full bg-[#F5F5F7] border border-gray-200 rounded-xl p-2.5 font-medium text-[#0C0C0C]">
+                            <option value="organic">Fleksibel / Organik</option>
+                            <option value="rigid">Objek Kaku / Robot</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 bg-[#F5F5F7] p-3 rounded-2xl">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-[#0C0C0C]">Tinggi Angkat Kaki Saat Jalan:</label>
+                        <span id="valLegLiftText" class="text-[11px] text-[#0C0C0C] font-extrabold">Normal (Default)</span>
+                    </div>
+                    <input type="range" id="sliderLegLift" min="0.1" max="0.6" step="0.05" value="0.25" oninput="document.getElementById('valLegLiftText').innerText = (this.value > 0.4 ? 'Sangat Tinggi' : (this.value > 0.2 ? 'Normal' : 'Rendah'))" class="w-full">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="font-bold text-[#0C0C0C] block">4. Pilih Animasi Yang Dihasilkan:</label>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <label class="flex items-center gap-2 bg-[#F5F5F7] p-2.5 rounded-xl font-medium">
+                            <input type="checkbox" id="chkAnimWalk" checked>
+                            <span>Jalan Natural</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-[#F5F5F7] p-2.5 rounded-xl font-medium">
+                            <input type="checkbox" id="chkAnimHighKnee" checked>
+                            <span>Angkat Kaki (High Knee)</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-[#F5F5F7] p-2.5 rounded-xl font-medium">
+                            <input type="checkbox" id="chkAnimRun" checked>
+                            <span>Lari Cepat (Run)</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-[#F5F5F7] p-2.5 rounded-xl font-medium">
+                            <input type="checkbox" id="chkAnimJump" checked>
+                            <span>Meloncat &amp; Bounce</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-[#F5F5F7] p-2.5 rounded-xl font-medium">
+                            <input type="checkbox" id="chkAnimIdle" checked>
+                            <span>Idle / Bernapas</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-[#F5F5F7] p-2.5 rounded-xl font-medium">
+                            <input type="checkbox" id="chkAnimWave" checked>
+                            <span>Melambaikan Tangan</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex gap-2">
+                <button onclick="closeAutoRigModal()" class="flex-1 bg-[#F5F5F7] hover:bg-gray-200 text-[#0C0C0C] font-semibold text-xs py-2.5 rounded-xl transition">
+                    Batal
+                </button>
+                <button onclick="runAutoRigAndBake()" class="flex-1 bg-[#0C0C0C] hover:bg-neutral-800 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-play text-[10px]"></i> Generate &amp; Bake
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Animated Export Progress Modal -->
+    <div id="exportProgressModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white border border-gray-100 rounded-[28px] p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-[#0C0C0C] text-white flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-gear fa-spin text-base"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h3 class="font-extrabold text-[#0C0C0C] text-sm">Mengompilasi File GLB...</h3>
+                    <p id="exportFileLabel" class="text-[11px] text-gray-500 truncate mt-0.5">GLB Studio_Model.glb</p>
+                </div>
+            </div>
+
+            <!-- Animated Progress Bar -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span id="exportStatusText" class="font-semibold text-gray-600">Memproses geometri &amp; tekstur...</span>
+                    <span id="exportPercentText" class="font-extrabold text-[#0C0C0C]">0%</span>
+                </div>
+                <div class="w-full h-3 bg-[#F5F5F7] rounded-full overflow-hidden p-0.5 border border-gray-200/80">
+                    <div id="exportProgressBar" class="h-full bg-[#0C0C0C] animate-progress-stripes rounded-full transition-all duration-200 ease-out" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Download Backup Modal -->
+    <div id="downloadModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white border border-gray-100 rounded-[28px] p-6 max-w-sm w-full text-center space-y-4 shadow-2xl">
+            <div class="w-12 h-12 bg-[#F5F5F7] text-[#0C0C0C] rounded-2xl flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-file-arrow-down"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-[#0C0C0C] text-base">File GLB Siap!</h3>
+                <p id="modalSizeText" class="text-xs text-gray-500 mt-1">Jika unduhan tidak berjalan otomatis, klik tombol di bawah untuk mengunduh file.</p>
+            </div>
+            <button type="button" id="downloadModalBtn" onclick="triggerManualBlobDownload()" class="block w-full bg-[#0C0C0C] hover:bg-neutral-800 text-white font-semibold text-xs py-3 rounded-xl transition cursor-pointer active:scale-95">
+                <i class="fa-solid fa-download mr-1.5"></i> Unduh File GLB
+            </button>
+            <button type="button" onclick="closeDownloadModal()" class="text-xs text-gray-500 hover:text-[#0C0C0C] font-medium cursor-pointer">
+                Tutup Window
+            </button>
+        </div>
+    </div>
+
+    <!-- Application Script Logic -->
+    <script>
+        // --- GLOBALS & STATE ---
+        let scene, camera, renderer, controls, transformControls;
+        let currentModel = null;
+        let currentFileName = 'Model';
+        let loadedCharacters = []; // { id, name, modelWrapper, animations, activeClipIndex }
+        let activeCharacterId = null;
+        let staticOverlayMeshes = [];
+        let areStaticMeshesHidden = true;
+        let isNaturalColorMode = false;
+        let lastExportedBlob = null;
+        let lastExportedFilename = 'GLB Studio_Model.glb';
+        let isExportingInProgress = false;
+        let mixer = null;
+        let activeAction = null;
+        let animationsList = [];
+        let materialsList = [];
+        let heightGaugeObject = null;
+        let boundingBoxHelper = null;
+        let directionHelperGroup = null;
+        let isGaugeVisible = true;
+        let isDirLabelsVisible = true;
+        let isAnimDrawerOpen = true;
+        let isSidebarOpen = true;
+        let isBatchEditAll = false;
+        let clock = new THREE.Clock();
+
+        // Default Model Dimensions
+        let modelDimensions = { width: 0, height: 0, depth: 0 };
+
+        // --- BUILT-IN STUDIO ENVIRONMENT MAP (NO EXTERNAL SCRIPT DEPENDENCY) ---
+        function createStudioEnvMap(rendererInstance) {
+            const pmremGenerator = new THREE.PMREMGenerator(rendererInstance);
+            pmremGenerator.compileEquirectangularShader();
+
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x1e293b);
+
+            const skyMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide });
+            const envDome = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), skyMat);
+            envScene.add(envDome);
+
+            const panelConfigs = [
+                { pos: [0, 22, 0], rot: [Math.PI / 2, 0, 0], size: [30, 30], color: 0xffffff },
+                { pos: [20, 8, 12], rot: [0, -Math.PI / 3, 0], size: [18, 14], color: 0xf8fafc },
+                { pos: [-20, 8, -12], rot: [0, (2 * Math.PI) / 3, 0], size: [18, 14], color: 0xe2e8f0 },
+                { pos: [0, -18, 0], rot: [-Math.PI / 2, 0, 0], size: [35, 35], color: 0x334155 }
+            ];
+
+            panelConfigs.forEach(cfg => {
+                const panel = new THREE.Mesh(
+                    new THREE.PlaneGeometry(cfg.size[0], cfg.size[1]),
+                    new THREE.MeshBasicMaterial({ color: cfg.color, side: THREE.DoubleSide })
+                );
+                panel.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+                panel.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
+                envScene.add(panel);
+            });
+
+            const envRT = pmremGenerator.fromScene(envScene, 0.04);
+            pmremGenerator.dispose();
+            return envRT.texture;
+        }
+
+        // --- INIT THREE.JS SCENE ---
+        let isSceneInitialized = false;
+        function initScene() {
+            if (isSceneInitialized) return;
+            if (typeof THREE === 'undefined') {
+                console.error('Three.js core library failed to load.');
+                return;
+            }
+            const container = document.getElementById('canvasContainer');
+            if (!container) return;
+
+            const initWidth = container.clientWidth || window.innerWidth || 800;
+            const initHeight = container.clientHeight || 480;
+            isSceneInitialized = true;
+
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(45, initWidth / initHeight, 0.05, 5000);
+            camera.position.set(8, 6, 12);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+            renderer.setSize(initWidth, initHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.LinearToneMapping;
+            renderer.toneMappingExposure = 0.92;
+            container.appendChild(renderer.domElement);
+
+            // Built-in Balanced Studio IBL Environment (prevents metallic PBR models from appearing black)
+            try {
+                scene.environment = createStudioEnvMap(renderer);
+            } catch (e) {
+                console.warn('StudioEnvMap skipped:', e);
+            }
+
+            // Orbit Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.screenSpacePanning = true;
+            controls.maxPolarAngle = Math.PI / 2 + 0.15;
+
+            // Lighting & Grid
+            setupLights();
+            setupGrid();
+
+            // Transform Controls (Gizmo)
+            transformControls = new THREE.TransformControls(camera, renderer.domElement);
+            transformControls.size = 0.85;
+            transformControls.addEventListener('change', () => {
+                if (currentModel) {
+                    updateInputsFromModel();
+                    updateHeightGauge();
+                }
+            });
+            transformControls.addEventListener('dragging-changed', (event) => {
+                controls.enabled = !event.value;
+            });
+            scene.add(transformControls);
+
+            // Event Listeners
+            window.addEventListener('resize', onWindowResize);
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => onWindowResize());
+                ro.observe(container);
+            }
+            setupDragAndDrop();
+
+            // Load initial default sample
+            loadSampleModel('tower');
+
+            // Ensure proper sizing right after layout paint
+            requestAnimationFrame(() => onWindowResize());
+
+            // Start Render Loop
+            animate();
+        }
+
+        // --- LIGHTING SETUP ---
+        let ambientLight, hemiLight, dirLight1, frontLight, dirLight2;
+        function setupLights() {
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+            scene.add(ambientLight);
+
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.5);
+            hemiLight.position.set(0, 30, 0);
+            scene.add(hemiLight);
+
+            dirLight1 = new THREE.DirectionalLight(0xffffff, 0.65);
+            dirLight1.position.set(15, 25, 15);
+            dirLight1.castShadow = true;
+            dirLight1.shadow.mapSize.width = 2048;
+            dirLight1.shadow.mapSize.height = 2048;
+            dirLight1.shadow.bias = -0.0005;
+            dirLight1.shadow.normalBias = 0.02;
+            scene.add(dirLight1);
+
+            frontLight = new THREE.DirectionalLight(0xffffff, 0.45);
+            frontLight.position.set(0, 10, 20);
+            scene.add(frontLight);
+
+            dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.25);
+            dirLight2.position.set(-15, 10, -15);
+            scene.add(dirLight2);
+        }
+
+        function toggleNaturalLightingMode() {
+            isNaturalColorMode = !isNaturalColorMode;
+            const btn = document.getElementById('btnNaturalColor');
+            if (btn) {
+                btn.className = isNaturalColorMode
+                    ? "w-8 h-8 rounded-xl bg-[#0C0C0C] text-white flex items-center justify-center transition"
+                    : "w-8 h-8 rounded-xl text-gray-600 hover:text-[#0C0C0C] hover:bg-gray-100 flex items-center justify-center transition";
+            }
+
+            if (isNaturalColorMode) {
+                ambientLight.intensity = 1.05;
+                hemiLight.intensity = 0.15;
+                dirLight1.intensity = 0.15;
+                frontLight.intensity = 0.15;
+                dirLight2.intensity = 0.0;
+                renderer.toneMappingExposure = 0.85;
+            } else {
+                ambientLight.intensity = 0.45;
+                hemiLight.intensity = 0.5;
+                dirLight1.intensity = 0.65;
+                frontLight.intensity = 0.45;
+                dirLight2.intensity = 0.25;
+                renderer.toneMappingExposure = 0.92;
+            }
+
+            materialsList.forEach(mat => {
+                if (!mat) return;
+                if (mat.envMapIntensity !== undefined) {
+                    mat.envMapIntensity = isNaturalColorMode ? 0.0 : 0.22;
+                }
+                mat.needsUpdate = true;
+            });
+
+            showToast(
+                isNaturalColorMode
+                    ? 'Mode Warna Asli (Tanpa Silau) Aktif'
+                    : 'Mode Pencahayaan Studio Seimbang Aktif',
+                'info'
+            );
+        }
+
+        // --- GRID & GROUND SETUP ---
+        let gridHelper, floorMesh;
+        function setupGrid() {
+            gridHelper = new THREE.GridHelper(40, 40, 0x22c55e, 0x334155);
+            gridHelper.position.y = 0;
+            scene.add(gridHelper);
+
+            const planeGeo = new THREE.PlaneGeometry(100, 100);
+            const planeMat = new THREE.ShadowMaterial({ opacity: 0.3 });
+            floorMesh = new THREE.Mesh(planeGeo, planeMat);
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.receiveShadow = true;
+            scene.add(floorMesh);
+
+            setupDirectionHelpers();
+        }
+
+        // --- 3D DIRECTION ARROWS & COMPASS HELPERS ---
+        function setupDirectionHelpers() {
+            if (directionHelperGroup) scene.remove(directionHelperGroup);
+            directionHelperGroup = new THREE.Group();
+            directionHelperGroup.name = "DirectionHelpers";
+
+            const arrowFront = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.05, 0), 3.5, 0x06b6d4, 0.8, 0.4);
+            directionHelperGroup.add(arrowFront);
+
+            const arrowBack = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0.05, 0), 2.5, 0x64748b, 0.6, 0.3);
+            directionHelperGroup.add(arrowBack);
+
+            const arrowRight = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.05, 0), 2.5, 0x64748b, 0.6, 0.3);
+            directionHelperGroup.add(arrowRight);
+
+            const arrowLeft = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0.05, 0), 2.5, 0x64748b, 0.6, 0.3);
+            directionHelperGroup.add(arrowLeft);
+
+            scene.add(directionHelperGroup);
+        }
+
+        function toggleDirectionLabels() {
+            isDirLabelsVisible = !isDirLabelsVisible;
+            const btn = document.getElementById('btnDirLabels');
+            const container = document.getElementById('dirBadgesContainer');
+
+            if (btn) {
+                if (isDirLabelsVisible) {
+                    btn.className = "w-8 h-8 rounded-xl bg-[#0C0C0C] text-white flex items-center justify-center transition";
+                } else {
+                    btn.className = "w-8 h-8 rounded-xl text-gray-600 hover:bg-gray-100 flex items-center justify-center transition";
+                }
+            }
+
+            if (directionHelperGroup) directionHelperGroup.visible = isDirLabelsVisible;
+            if (container) {
+                if (!isDirLabelsVisible) container.classList.add('hidden');
+                else container.classList.remove('hidden');
+            }
+
+            showToast(isDirLabelsVisible ? 'Label Penunjuk Sisi (Depan/Belakang) Aktif' : 'Label Penunjuk Sisi Disembunyikan', 'info');
+        }
+
+        // --- BATCH EDIT MODE & TARGET HELPERS ---
+        function toggleBatchEditMode(enabled) {
+            isBatchEditAll = !!enabled;
+            const badge = document.getElementById('batchEditBadge');
+            const banner = document.getElementById('batchEditBanner');
+            if (badge) {
+                badge.innerText = isBatchEditAll ? 'AKTIF' : 'OFF';
+                badge.className = isBatchEditAll
+                    ? 'text-[9px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#0C0C0C] text-white'
+                    : 'text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-white text-gray-500 border border-amber-200';
+            }
+            if (banner) {
+                banner.className = isBatchEditAll
+                    ? 'bg-amber-100/90 border border-amber-400 rounded-xl px-2.5 py-1.5 flex items-center justify-between cursor-pointer select-none transition'
+                    : 'bg-amber-50 border border-amber-200/90 rounded-xl px-2.5 py-1.5 flex items-center justify-between cursor-pointer select-none transition';
+            }
+            showToast(
+                isBatchEditAll
+                    ? `Mode Edit Massal Aktif (${loadedCharacters.length} Karakter)`
+                    : 'Mode Edit Satuan (Karakter Aktif Saja)',
+                'info'
+            );
+        }
+
+        function getTargetWrappers() {
+            if (isBatchEditAll && loadedCharacters.length > 0) {
+                return loadedCharacters.map(c => c.modelWrapper);
+            }
+            return currentModel ? [currentModel] : [];
+        }
+
+        // --- ROTATE & MIRROR TOOL LOGIC ---
+        function rotateModelY(deg) {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) {
+                showToast('Muat model 3D terlebih dahulu!', 'error');
+                return;
+            }
+            const rad = THREE.MathUtils.DEG2RAD * deg;
+            targets.forEach(w => {
+                w.rotation.y += rad;
+                w.updateMatrixWorld(true);
+            });
+            updateInputsFromModel();
+            updateHeightGauge();
+            showToast(
+                targets.length > 1
+                    ? `${targets.length} karakter diputar ${deg}° pada sumbu Y`
+                    : `Model diputar ${deg}° pada sumbu Y`,
+                'success'
+            );
+        }
+
+        function mirrorModel(axis) {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) {
+                showToast('Muat model 3D terlebih dahulu!', 'error');
+                return;
+            }
+            targets.forEach(w => {
+                if (axis === 'x') w.scale.x *= -1;
+                if (axis === 'y') w.scale.y *= -1;
+                if (axis === 'z') w.scale.z *= -1;
+                w.updateMatrixWorld(true);
+            });
+
+            updateInputsFromModel();
+            updateHeightGauge();
+            showToast(
+                targets.length > 1
+                    ? `${targets.length} karakter di-mirror pada sumbu ${axis.toUpperCase()}`
+                    : `Model di-mirror (dibalik) pada sumbu ${axis.toUpperCase()}`,
+                'success'
+            );
+        }
+
+        function setFrontOrientation(dirKey) {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) {
+                showToast('Muat model 3D terlebih dahulu!', 'error');
+                return;
+            }
+            targets.forEach(w => {
+                if (dirKey === 'z_pos') w.rotation.y = 0;
+                if (dirKey === 'z_neg') w.rotation.y = Math.PI;
+                if (dirKey === 'x_pos') w.rotation.y = -Math.PI / 2;
+                if (dirKey === 'x_neg') w.rotation.y = Math.PI / 2;
+                w.updateMatrixWorld(true);
+            });
+
+            updateInputsFromModel();
+            updateHeightGauge();
+            showToast(
+                targets.length > 1
+                    ? `Arah depan ${targets.length} karakter berhasil disesuaikan!`
+                    : 'Arah depan model berhasil disesuaikan!',
+                'success'
+            );
+        }
+
+        // --- LOAD SAMPLE MODELS ---
+        function loadSampleModel(type) {
+            showToast('Memuat model contoh ' + type + '...', 'info');
+
+            const sampleTitle = type === 'tower' ? 'Menara_Sample' : 'Robot_Sample';
+            const group = new THREE.Group();
+            group.name = "Sample_" + type;
+
+            if (type === 'tower') {
+                const baseGeo = new THREE.CylinderGeometry(3, 3.5, 1, 16);
+                const baseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+                const base = new THREE.Mesh(baseGeo, baseMat);
+                base.position.y = 0.5;
+                base.castShadow = true;
+                group.add(base);
+
+                const bodyGeo = new THREE.BoxGeometry(3, 10, 3);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.8 });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = 6;
+                body.castShadow = true;
+                group.add(body);
+
+                const windowGeo = new THREE.BoxGeometry(3.1, 8, 2.5);
+                const windowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0c4a6e, wireframe: true });
+                const windows = new THREE.Mesh(windowGeo, windowMat);
+                windows.position.y = 6;
+                group.add(windows);
+
+                const spireGeo = new THREE.ConeGeometry(0.3, 3, 8);
+                const spireMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.9 });
+                const spire = new THREE.Mesh(spireGeo, spireMat);
+                spire.position.y = 12.5;
+                spire.castShadow = true;
+                group.add(spire);
+
+            } else if (type === 'robot') {
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3, metalness: 0.6 });
+                const jointMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9 });
+                const eyeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706 });
+
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(2, 2.5, 1.2), bodyMat);
+                torso.position.y = 3;
+                torso.castShadow = true;
+                group.add(torso);
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), bodyMat);
+                head.position.y = 5.2;
+                head.castShadow = true;
+                group.add(head);
+
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), eyeMat);
+                eye.position.set(0, 5.3, 0.6);
+                group.add(eye);
+
+                const legLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.8), jointMat);
+                legLeft.position.set(-0.6, 0.9, 0);
+                legLeft.castShadow = true;
+                group.add(legLeft);
+
+                const legRight = legLeft.clone();
+                legRight.position.x = 0.6;
+                group.add(legRight);
+            }
+
+            addCharacterToDeck(group, [], sampleTitle, true);
+            showToast('Model contoh berhasil dimuat!', 'success');
+        }
+
+        // --- MULTI-FILE LOADER (GLB / GLTF) ---
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const files = e.target.files ? Array.from(e.target.files) : [];
+            if (files.length === 0) return;
+
+            loadMultipleGLBFiles(files);
+            e.target.value = '';
+        });
+
+        async function loadMultipleGLBFiles(files) {
+            const validFiles = files.filter(f =>
+                f.name.toLowerCase().endsWith('.glb') || f.name.toLowerCase().endsWith('.gltf')
+            );
+
+            if (validFiles.length === 0) {
+                showToast('Harap pilih file berformat .glb atau .gltf!', 'error');
+                return;
+            }
+
+            showToast(
+                validFiles.length > 1
+                    ? `Memuat ${validFiles.length} file karakter sekaligus...`
+                    : `Membaca ${validFiles[0].name}...`,
+                'info'
+            );
+
+            for (let i = 0; i < validFiles.length; i++) {
+                await loadSingleGLBFileAsync(validFiles[i], i === validFiles.length - 1);
+            }
+
+            showToast(
+                validFiles.length > 1
+                    ? `${validFiles.length} karakter berhasil ditambahkan ke daftar!`
+                    : `File "${validFiles[0].name}" berhasil dimuat!`,
+                'success'
+            );
+        }
+
+        function loadSingleGLBFileAsync(file, shouldActivate = true) {
+            return new Promise((resolve) => {
+                const rawName = file.name.replace(/\.[^/.]+$/, "");
+                const blobUrl = URL.createObjectURL(file);
+                const loader = new THREE.GLTFLoader();
+
+                if (typeof THREE.DRACOLoader !== 'undefined') {
+                    const dracoLoader = new THREE.DRACOLoader();
+                    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+                    loader.setDRACOLoader(dracoLoader);
+                }
+
+                if (typeof MeshoptDecoder !== 'undefined') {
+                    loader.setMeshoptDecoder(MeshoptDecoder);
+                }
+
+                loader.load(
+                    blobUrl,
+                    function (gltf) {
+                        const loadedObj = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+                        if (!loadedObj) {
+                            showToast(`File "${file.name}" tidak memiliki mesh 3D.`, 'error');
+                            URL.revokeObjectURL(blobUrl);
+                            resolve();
+                            return;
+                        }
+                        addCharacterToDeck(loadedObj, gltf.animations || [], rawName, shouldActivate);
+                        URL.revokeObjectURL(blobUrl);
+                        resolve();
+                    },
+                    undefined,
+                    function (error) {
+                        console.warn('Metode Blob gagal, mencoba metode ArrayBuffer...', error);
+                        const reader = new FileReader();
+                        reader.readAsArrayBuffer(file);
+                        reader.onload = function (evt) {
+                            loader.parse(
+                                evt.target.result,
+                                '',
+                                function (gltf) {
+                                    const loadedObj = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+                                    if (!loadedObj) {
+                                        showToast(`File "${file.name}" kosong.`, 'error');
+                                        URL.revokeObjectURL(blobUrl);
+                                        resolve();
+                                        return;
+                                    }
+                                    addCharacterToDeck(loadedObj, gltf.animations || [], rawName, shouldActivate);
+                                    URL.revokeObjectURL(blobUrl);
+                                    resolve();
+                                },
+                                function (parseErr) {
+                                    console.error('Parse error:', parseErr);
+                                    showToast(`Gagal memuat ${file.name}`, 'error');
+                                    URL.revokeObjectURL(blobUrl);
+                                    resolve();
+                                }
+                            );
+                        };
+                    }
+                );
+            });
+        }
+
+        // --- DRAG & DROP LOGIC (MULTI-FILE SUPPORT) ---
+        function setupDragAndDrop() {
+            const overlay = document.getElementById('dragDropOverlay');
+
+            window.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                overlay.classList.remove('hidden');
+            });
+
+            overlay.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                overlay.classList.add('hidden');
+            });
+
+            window.addEventListener('drop', (e) => {
+                e.preventDefault();
+                overlay.classList.add('hidden');
+
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    loadMultipleGLBFiles(Array.from(e.dataTransfer.files));
+                }
+            });
+        }
+
+        // --- COMPUTE ACCURATE MESH-ONLY BOUNDS ---
+        function computeAccurateBounds(rootObj) {
+            rootObj.updateMatrixWorld(true);
+            const box = new THREE.Box3();
+            let hasVisibleMesh = false;
+
+            rootObj.traverse((child) => {
+                if (child.isMesh && child.visible && child.geometry) {
+                    child.geometry.computeBoundingBox();
+                    if (child.geometry.boundingBox && !child.geometry.boundingBox.isEmpty()) {
+                        const childBox = child.geometry.boundingBox.clone();
+                        childBox.applyMatrix4(child.matrixWorld);
+                        if (isFinite(childBox.min.x) && isFinite(childBox.max.x)) {
+                            box.union(childBox);
+                            hasVisibleMesh = true;
+                        }
+                    }
+                }
+            });
+
+            if (!hasVisibleMesh || box.isEmpty()) {
+                box.setFromObject(rootObj);
+            }
+            return box;
+        }
+
+        // --- FOCUS & LOCK CAMERA ON CHARACTER ---
+        function focusOnCharacter(smooth = false) {
+            if (!camera || !controls) return;
+            if (!currentModel) {
+                resetCameraView();
+                return;
+            }
+
+            const box = computeAccurateBounds(currentModel);
+            const center = new THREE.Vector3();
+            box.getCenter(center);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+
+            const maxDim = Math.max(size.x, size.y, size.z, 0.5);
+            const fovRad = camera.fov * (Math.PI / 180);
+            const aspect = Math.max(camera.aspect, 0.5);
+            const fitHeightDist = maxDim / (2 * Math.tan(fovRad / 2));
+            const fitWidthDist = fitHeightDist / aspect;
+            const idealDist = Math.max(fitHeightDist, fitWidthDist) * 1.45;
+
+            const dir = new THREE.Vector3().subVectors(camera.position, controls.target);
+            if (dir.lengthSq() < 0.0001) {
+                dir.set(0.65, 0.45, 1.0);
+            }
+            dir.normalize();
+
+            controls.target.copy(center);
+            camera.position.copy(center).addScaledVector(dir, idealDist);
+
+            controls.minDistance = Math.max(maxDim * 0.25, 0.2);
+            controls.maxDistance = Math.max(maxDim * 12, 60);
+            camera.near = Math.max(maxDim * 0.005, 0.01);
+            camera.far = Math.max(maxDim * 50, 2000);
+            camera.updateProjectionMatrix();
+            controls.update();
+
+            if (!smooth) {
+                showToast('Kamera terkunci & fokus ke karakter!', 'info');
+            }
+        }
+
+        // --- BUILD & NORMALIZE CHARACTER WRAPPER ---
+        function buildNormalizedWrapper(innerModel, charName) {
+            const wrapper = new THREE.Group();
+            wrapper.name = charName || "ModelRoot";
+            wrapper.add(innerModel);
+
+            wrapper.updateMatrixWorld(true);
+            let box = computeAccurateBounds(wrapper);
+            let size = new THREE.Vector3();
+            box.getSize(size);
+            let maxDim = Math.max(size.x, size.y, size.z);
+
+            if (maxDim > 0 && isFinite(maxDim)) {
+                if (maxDim < 0.1 || maxDim > 200) {
+                    const normScale = 5.0 / maxDim;
+                    innerModel.scale.multiplyScalar(normScale);
+                    wrapper.updateMatrixWorld(true);
+                    box = computeAccurateBounds(wrapper);
+                    box.getSize(size);
+                }
+            }
+
+            const center = new THREE.Vector3();
+            box.getCenter(center);
+
+            innerModel.position.x -= center.x;
+            innerModel.position.z -= center.z;
+            innerModel.position.y -= box.min.y;
+            wrapper.updateMatrixWorld(true);
+
+            return wrapper;
+        }
+
+        // --- MULTI-CHARACTER DECK MANAGEMENT ---
+        function saveCurrentCharacterState() {
+            if (!activeCharacterId) return;
+            const existing = loadedCharacters.find(c => c.id === activeCharacterId);
+            if (existing) {
+                existing.animations = [...animationsList];
+                const sel = document.getElementById('animClipSelect');
+                existing.activeClipIndex = sel && sel.value !== '' ? parseInt(sel.value, 10) : 0;
+            }
+        }
+
+        function addCharacterToDeck(innerModel, animations, charName, shouldActivate = true) {
+            if (loadedCharacters.length === 1 && loadedCharacters[0].isDefaultSample) {
+                const sample = loadedCharacters.pop();
+                if (currentModel === sample.modelWrapper) {
+                    clearCurrentModel();
+                }
+            }
+
+            saveCurrentCharacterState();
+
+            const wrapper = buildNormalizedWrapper(innerModel, charName);
+            const newId = 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const isSample = charName === 'Menara_Sample' || charName === 'Robot_Sample';
+
+            const charEntry = {
+                id: newId,
+                name: charName || 'Model',
+                modelWrapper: wrapper,
+                animations: animations || [],
+                activeClipIndex: 0,
+                isDefaultSample: isSample
+            };
+
+            loadedCharacters.push(charEntry);
+
+            if (shouldActivate || loadedCharacters.length === 1) {
+                switchActiveCharacter(newId, true);
+            } else {
+                renderCharacterCards();
+            }
+        }
+
+        function switchActiveCharacter(charId, skipSave = false) {
+            const target = loadedCharacters.find(c => c.id === charId);
+            if (!target) return;
+
+            if (!skipSave && activeCharacterId && activeCharacterId !== charId) {
+                saveCurrentCharacterState();
+            }
+
+            clearCurrentModel();
+
+            activeCharacterId = target.id;
+            currentFileName = target.name;
+            currentModel = target.modelWrapper;
+
+            scene.add(currentModel);
+            transformControls.attach(currentModel);
+
+            analyzeModelMesh(currentModel);
+            setupAnimations(target.animations);
+
+            if (target.animations.length > 0 && target.activeClipIndex >= 0 && target.activeClipIndex < target.animations.length) {
+                const select = document.getElementById('animClipSelect');
+                if (select) select.value = target.activeClipIndex;
+                selectAnimClip(target.activeClipIndex);
+            }
+
+            updateInputsFromModel();
+            updateHeightGauge();
+            focusOnCharacter(true);
+            renderCharacterCards();
+        }
+
+        function removeCharacterFromDeck(charId, event) {
+            if (event) event.stopPropagation();
+            const idx = loadedCharacters.findIndex(c => c.id === charId);
+            if (idx === -1) return;
+
+            const wasActive = loadedCharacters[idx].id === activeCharacterId;
+            loadedCharacters.splice(idx, 1);
+
+            if (loadedCharacters.length === 0) {
+                activeCharacterId = null;
+                clearCurrentModel();
+                loadSampleModel('tower');
+                return;
+            }
+
+            if (wasActive) {
+                const nextChar = loadedCharacters[Math.min(idx, loadedCharacters.length - 1)];
+                switchActiveCharacter(nextChar.id, true);
+            } else {
+                renderCharacterCards();
+            }
+            showToast('Kartu karakter dihapus dari daftar', 'info');
+        }
+
+        function clearAllCharacters() {
+            loadedCharacters = [];
+            activeCharacterId = null;
+            clearCurrentModel();
+            loadSampleModel('tower');
+            showToast('Semua karakter dibersihkan', 'info');
+        }
+
+        function renderCharacterCards() {
+            const listEl = document.getElementById('characterCardsList');
+            const countEl = document.getElementById('charDeckCount');
+            const clearBtn = document.getElementById('btnClearAllChars');
+            const batchBanner = document.getElementById('batchEditBanner');
+            const deckExportAllBtn = document.getElementById('btnDeckExportAll');
+            const topExportAllBtn = document.getElementById('exportAllBtn');
+            const mobileExportAllBtn = document.getElementById('mobileExportAllBtn');
+            const exportAllCount = document.getElementById('exportAllCount');
+            if (!listEl) return;
+
+            const totalChars = loadedCharacters.length;
+            const hasMultiple = totalChars > 1;
+
+            if (countEl) countEl.innerText = totalChars;
+            if (exportAllCount) exportAllCount.innerText = totalChars;
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', !hasMultiple);
+            if (batchBanner) batchBanner.classList.toggle('hidden', !hasMultiple);
+            if (deckExportAllBtn) deckExportAllBtn.classList.toggle('hidden', !hasMultiple);
+            if (mobileExportAllBtn) mobileExportAllBtn.classList.toggle('hidden', !hasMultiple);
+            if (topExportAllBtn) {
+                if (hasMultiple) {
+                    topExportAllBtn.classList.remove('hidden');
+                    topExportAllBtn.classList.add('hidden', 'lg:flex');
+                } else {
+                    topExportAllBtn.classList.add('hidden');
+                    topExportAllBtn.classList.remove('lg:flex');
+                }
+            }
+
+            if (!hasMultiple && isBatchEditAll) {
+                isBatchEditAll = false;
+                const chk = document.getElementById('chkEditAllMode');
+                if (chk) chk.checked = false;
+            }
+
+            listEl.innerHTML = '';
+
+            loadedCharacters.forEach((charItem, index) => {
+                const isActive = charItem.id === activeCharacterId;
+                const box = computeAccurateBounds(charItem.modelWrapper);
+                const size = new THREE.Vector3();
+                box.getSize(size);
+
+                const card = document.createElement('div');
+                card.onclick = () => switchActiveCharacter(charItem.id);
+                card.className = isActive
+                    ? 'shrink-0 w-44 rounded-2xl p-2.5 bg-[#0C0C0C] text-white border border-[#0C0C0C] shadow-md cursor-pointer transition relative group'
+                    : 'shrink-0 w-44 rounded-2xl p-2.5 bg-[#F5F5F7] hover:bg-gray-200/80 text-[#0C0C0C] border border-gray-200/80 cursor-pointer transition relative group';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-7 h-7 rounded-xl ${isActive ? 'bg-white/15 text-white' : 'bg-white text-[#0C0C0C]'} flex items-center justify-center text-[11px] font-extrabold shrink-0">
+                                #${index + 1}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold truncate" title="${charItem.name}">${charItem.name}</div>
+                                <div class="text-[10px] ${isActive ? 'text-gray-300' : 'text-gray-500'}">
+                                    T: ${size.y.toFixed(2)}m &bull; ${charItem.animations.length} Anim
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="removeCharacterFromDeck('${charItem.id}', event)" title="Hapus Karakter" class="w-5 h-5 rounded-full ${isActive ? 'hover:bg-white/20 text-gray-300 hover:text-white' : 'hover:bg-gray-300 text-gray-400 hover:text-[#0C0C0C]'} flex items-center justify-center text-[10px] transition shrink-0">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function clearCurrentModel() {
+            if (currentModel) {
+                transformControls.detach();
+                scene.remove(currentModel);
+                currentModel = null;
+            }
+            if (heightGaugeObject) {
+                scene.remove(heightGaugeObject);
+                heightGaugeObject = null;
+            }
+            if (boundingBoxHelper) {
+                scene.remove(boundingBoxHelper);
+                boundingBoxHelper = null;
+            }
+            if (mixer) {
+                mixer.stopAllAction();
+                mixer = null;
+            }
+        }
+
+        // --- MODEL ANALYZER ---
+        function analyzeModelMesh(rootObj) {
+            let polyCount = 0;
+            let vertCount = 0;
+            materialsList = [];
+            staticOverlayMeshes = [];
+            areStaticMeshesHidden = true;
+
+            const matSelect = document.getElementById('matSelect');
+            matSelect.innerHTML = '<option value="">Semua Material (Global)</option>';
+
+            const skinnedMeshes = [];
+            const staticMeshes = [];
+
+            rootObj.traverse((child) => {
+                if (child.isMesh) {
+                    if (child.isSkinnedMesh) {
+                        skinnedMeshes.push(child);
+                    } else {
+                        staticMeshes.push(child);
+                    }
+                }
+            });
+
+            const hasRiggedCharacter = skinnedMeshes.length > 0;
+
+            rootObj.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = false;
+                    child.frustumCulled = false;
+
+                    const meshNameLower = (child.name || '').toLowerCase();
+                    const isNamedShadowOrOutline =
+                        meshNameLower.includes('outline') ||
+                        meshNameLower.includes('shadow') ||
+                        meshNameLower.includes('silhouette') ||
+                        meshNameLower.includes('dark_copy') ||
+                        meshNameLower.includes('bindpose');
+
+                    const isUnriggedDuplicate = hasRiggedCharacter && !child.isSkinnedMesh && staticMeshes.length <= skinnedMeshes.length + 2;
+
+                    if (isNamedShadowOrOutline || isUnriggedDuplicate) {
+                        child.visible = false;
+                        staticOverlayMeshes.push(child);
+                    }
+
+                    if (child.geometry) {
+                        const geom = child.geometry;
+                        if (geom.index) {
+                            polyCount += geom.index.count / 3;
+                        } else if (geom.attributes.position) {
+                            polyCount += geom.attributes.position.count / 3;
+                        }
+                        if (geom.attributes.position) {
+                            vertCount += geom.attributes.position.count;
+                        }
+                    }
+
+                    if (child.material) {
+                        const mats = Array.isArray(child.material) ? child.material : [child.material];
+                        mats.forEach((mat) => {
+                            mat.side = THREE.DoubleSide;
+                            if (mat.map) {
+                                mat.map.encoding = THREE.sRGBEncoding;
+                            }
+                            if (mat.envMapIntensity !== undefined) {
+                                mat.envMapIntensity = isNaturalColorMode ? 0.0 : 0.22;
+                            }
+                            if (mat.roughness !== undefined && mat.roughness < 0.35) {
+                                mat.roughness = 0.55;
+                            }
+                            if (mat.metalness !== undefined && mat.metalness > 0.6) {
+                                mat.metalness = 0.15;
+                            }
+                            mat.needsUpdate = true;
+
+                            if (!materialsList.includes(mat)) {
+                                materialsList.push(mat);
+                                const opt = document.createElement('option');
+                                opt.value = materialsList.length - 1;
+                                opt.textContent = mat.name || `Material #${materialsList.length}`;
+                                matSelect.appendChild(opt);
+                            }
+                        });
+                    }
+                }
+            });
+
+            const toggleStaticBtn = document.getElementById('btnToggleStaticMeshes');
+            const toggleStaticTxt = document.getElementById('txtToggleStaticMeshes');
+            if (toggleStaticBtn && toggleStaticTxt) {
+                if (staticOverlayMeshes.length > 0) {
+                    toggleStaticBtn.classList.remove('hidden');
+                    toggleStaticTxt.innerText = `Tampilkan Layer Hitam/Statis (${staticOverlayMeshes.length})`;
+                } else {
+                    toggleStaticTxt.innerText = 'Tidak Ada Layer Statis Tersembunyi';
+                }
+            }
+
+            document.getElementById('valPolys').innerText = Math.round(polyCount).toLocaleString();
+            document.getElementById('valVerts').innerText = Math.round(vertCount).toLocaleString();
+        }
+
+        function toggleStaticOverlayMeshes() {
+            if (!staticOverlayMeshes || staticOverlayMeshes.length === 0) {
+                showToast('Tidak ada layer statis/outline hitam terpisah pada model ini.', 'info');
+                return;
+            }
+            areStaticMeshesHidden = !areStaticMeshesHidden;
+            staticOverlayMeshes.forEach(mesh => {
+                mesh.visible = !areStaticMeshesHidden;
+            });
+
+            const toggleStaticTxt = document.getElementById('txtToggleStaticMeshes');
+            if (toggleStaticTxt) {
+                toggleStaticTxt.innerText = areStaticMeshesHidden
+                    ? `Tampilkan Layer Hitam/Statis (${staticOverlayMeshes.length})`
+                    : `Sembunyikan Layer Hitam/Statis (${staticOverlayMeshes.length})`;
+            }
+
+            showToast(
+                areStaticMeshesHidden
+                    ? 'Layer hitam/statis disembunyikan!'
+                    : 'Layer hitam/statis ditampilkan kembali.',
+                'success'
+            );
+        }
+
+        // --- UPDATE METRICS & UI INPUTS ---
+        function updateInputsFromModel() {
+            if (!currentModel) return;
+
+            const box = computeAccurateBounds(currentModel);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+
+            modelDimensions = {
+                width: size.x,
+                height: size.y,
+                depth: size.z
+            };
+
+            document.getElementById('valHeight').innerText = size.y.toFixed(2);
+            document.getElementById('valWidth').innerText = size.x.toFixed(2);
+            document.getElementById('valDepth').innerText = size.z.toFixed(2);
+
+            document.getElementById('badgeHeightText').innerText = `Tinggi: ${size.y.toFixed(2)}m`;
+
+            document.getElementById('posX').value = currentModel.position.x.toFixed(2);
+            document.getElementById('posY').value = currentModel.position.y.toFixed(2);
+            document.getElementById('posZ').value = currentModel.position.z.toFixed(2);
+
+            document.getElementById('rotX').value = (currentModel.rotation.x * THREE.MathUtils.RAD2DEG).toFixed(1);
+            document.getElementById('rotY').value = (currentModel.rotation.y * THREE.MathUtils.RAD2DEG).toFixed(1);
+            document.getElementById('rotZ').value = (currentModel.rotation.z * THREE.MathUtils.RAD2DEG).toFixed(1);
+
+            document.getElementById('sclX').value = currentModel.scale.x.toFixed(2);
+            document.getElementById('sclY').value = currentModel.scale.y.toFixed(2);
+            document.getElementById('sclZ').value = currentModel.scale.z.toFixed(2);
+        }
+
+        // --- HEIGHT & SCALE MODIFIER ---
+        function applyTargetHeight() {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) return;
+
+            const targetH = parseFloat(document.getElementById('inputTargetHeight').value);
+            if (isNaN(targetH) || targetH <= 0) {
+                showToast('Masukkan nilai ketinggian yang valid!', 'error');
+                return;
+            }
+
+            const isAspectLocked = document.getElementById('chkAspectLock').checked;
+
+            targets.forEach(w => {
+                const box = computeAccurateBounds(w);
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                if (size.y === 0) return;
+
+                const ratio = targetH / size.y;
+                if (isAspectLocked) {
+                    w.scale.multiplyScalar(ratio);
+                } else {
+                    w.scale.y *= ratio;
+                }
+                w.updateMatrixWorld(true);
+
+                const newBox = computeAccurateBounds(w);
+                w.position.y -= newBox.min.y;
+                w.updateMatrixWorld(true);
+            });
+
+            updateInputsFromModel();
+            updateHeightGauge();
+            renderCharacterCards();
+            focusOnCharacter(true);
+            showToast(
+                targets.length > 1
+                    ? `Ketinggian ${targets.length} karakter disesuaikan ke ${targetH.toFixed(2)}m`
+                    : `Ketinggian berhasil disesuaikan ke ${targetH.toFixed(2)}m`,
+                'success'
+            );
+        }
+
+        function quickSetHeight(val) {
+            document.getElementById('inputTargetHeight').value = val;
+            applyTargetHeight();
+        }
+
+        function alignToGround() {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) return;
+            targets.forEach(w => {
+                const box = computeAccurateBounds(w);
+                w.position.y -= box.min.y;
+                w.updateMatrixWorld(true);
+            });
+            updateInputsFromModel();
+            updateHeightGauge();
+            if (targets.length > 1) showToast(`${targets.length} karakter diratakan ke lantai (Y=0)`, 'success');
+        }
+
+        function centerModel() {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) return;
+            targets.forEach(w => {
+                const box = computeAccurateBounds(w);
+                const center = new THREE.Vector3();
+                box.getCenter(center);
+                w.position.x -= center.x;
+                w.position.z -= center.z;
+                w.updateMatrixWorld(true);
+            });
+            updateInputsFromModel();
+            updateHeightGauge();
+            focusOnCharacter(true);
+            if (targets.length > 1) showToast(`${targets.length} karakter dipusatkan ke tengah sumbu`, 'success');
+        }
+
+        // --- TRANSFORM INPUT UPDATE ---
+        function updateTransformsFromInput() {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) return;
+
+            const px = parseFloat(document.getElementById('posX').value) || 0;
+            const py = parseFloat(document.getElementById('posY').value) || 0;
+            const pz = parseFloat(document.getElementById('posZ').value) || 0;
+
+            const rx = THREE.MathUtils.DEG2RAD * (parseFloat(document.getElementById('rotX').value) || 0);
+            const ry = THREE.MathUtils.DEG2RAD * (parseFloat(document.getElementById('rotY').value) || 0);
+            const rz = THREE.MathUtils.DEG2RAD * (parseFloat(document.getElementById('rotZ').value) || 0);
+
+            const sx = parseFloat(document.getElementById('sclX').value) || 1;
+            const sy = parseFloat(document.getElementById('sclY').value) || 1;
+            const sz = parseFloat(document.getElementById('sclZ').value) || 1;
+
+            targets.forEach(w => {
+                w.position.set(px, py, pz);
+                w.rotation.set(rx, ry, rz);
+                w.scale.set(sx, sy, sz);
+                w.updateMatrixWorld(true);
+            });
+
+            updateHeightGauge();
+            renderCharacterCards();
+        }
+
+        function resetTransforms() {
+            const targets = getTargetWrappers();
+            if (targets.length === 0) return;
+            targets.forEach(w => {
+                w.position.set(0, 0, 0);
+                w.rotation.set(0, 0, 0);
+                w.scale.set(1, 1, 1);
+                w.updateMatrixWorld(true);
+            });
+            alignToGround();
+            focusOnCharacter(true);
+            showToast(
+                targets.length > 1
+                    ? `Transformasi ${targets.length} karakter diset ulang ke default`
+                    : 'Transformasi diset ulang ke default',
+                'info'
+            );
+        }
+
+        function setGizmoMode(mode) {
+            transformControls.setMode(mode);
+            ['translate', 'rotate', 'scale'].forEach(m => {
+                const btn = document.getElementById('mode-' + m);
+                if (m === mode) {
+                    btn.className = "flex-1 py-1 text-xs font-semibold rounded-xl bg-[#0C0C0C] text-white transition";
+                } else {
+                    btn.className = "flex-1 py-1 text-xs font-semibold rounded-xl text-gray-500 hover:text-[#0C0C0C] transition";
+                }
+            });
+        }
+
+        // --- HEIGHT GAUGE VISUALIZER ---
+        function updateHeightGauge() {
+            if (!currentModel) return;
+
+            if (heightGaugeObject) scene.remove(heightGaugeObject);
+            if (boundingBoxHelper) scene.remove(boundingBoxHelper);
+
+            if (!isGaugeVisible) {
+                document.getElementById('heightBadge').classList.add('hidden');
+                return;
+            }
+
+            const box = computeAccurateBounds(currentModel);
+
+            boundingBoxHelper = new THREE.Box3Helper(box, 0x10b981);
+            scene.add(boundingBoxHelper);
+
+            const points = [];
+            const cornerX = box.max.x + 0.3;
+            const cornerZ = box.max.z + 0.3;
+
+            points.push(new THREE.Vector3(cornerX, box.min.y, cornerZ));
+            points.push(new THREE.Vector3(cornerX, box.max.y, cornerZ));
+
+            const gaugeGeo = new THREE.BufferGeometry().setFromPoints(points);
+            const gaugeMat = new THREE.LineDashedMaterial({
+                color: 0x38bdf8,
+                dashSize: 0.2,
+                gapSize: 0.1,
+                linewidth: 2
+            });
+            heightGaugeObject = new THREE.Line(gaugeGeo, gaugeMat);
+            heightGaugeObject.computeLineDistances();
+            scene.add(heightGaugeObject);
+
+            document.getElementById('heightBadge').classList.remove('hidden');
+        }
+
+        // --- MATERIAL EDITOR ---
+        function selectMaterialToEdit() {
+            const index = document.getElementById('matSelect').value;
+            if (index === "" || !materialsList[index]) return;
+
+            const mat = materialsList[index];
+            if (mat.color) {
+                document.getElementById('matColor').value = "#" + mat.color.getHexString();
+            }
+            document.getElementById('matRoughness').value = mat.roughness !== undefined ? mat.roughness : 0.5;
+            document.getElementById('valRoughness').innerText = (mat.roughness || 0.5).toFixed(2);
+            document.getElementById('matMetalness').value = mat.metalness !== undefined ? mat.metalness : 0.5;
+            document.getElementById('valMetalness').innerText = (mat.metalness || 0.5).toFixed(2);
+            document.getElementById('matWireframe').checked = !!mat.wireframe;
+        }
+
+        function updateMaterialProperty(prop, value) {
+            if (isBatchEditAll && loadedCharacters.length > 1) {
+                loadedCharacters.forEach(c => {
+                    c.modelWrapper.traverse(child => {
+                        if (child.isMesh && child.material) {
+                            const mats = Array.isArray(child.material) ? child.material : [child.material];
+                            mats.forEach(mat => {
+                                if (prop === 'color' && mat.color) mat.color.set(value);
+                                if (prop === 'roughness' && mat.roughness !== undefined) mat.roughness = parseFloat(value);
+                                if (prop === 'metalness' && mat.metalness !== undefined) mat.metalness = parseFloat(value);
+                                if (prop === 'wireframe') mat.wireframe = value;
+                                mat.needsUpdate = true;
+                            });
+                        }
+                    });
+                });
+                if (prop === 'roughness') document.getElementById('valRoughness').innerText = parseFloat(value).toFixed(2);
+                if (prop === 'metalness') document.getElementById('valMetalness').innerText = parseFloat(value).toFixed(2);
+                return;
+            }
+
+            const selectedIdx = document.getElementById('matSelect').value;
+            const targets = selectedIdx === "" ? materialsList : [materialsList[selectedIdx]];
+
+            targets.forEach(mat => {
+                if (!mat) return;
+                if (prop === 'color') mat.color.set(value);
+                if (prop === 'roughness') {
+                    mat.roughness = parseFloat(value);
+                    document.getElementById('valRoughness').innerText = parseFloat(value).toFixed(2);
+                }
+                if (prop === 'metalness') {
+                    mat.metalness = parseFloat(value);
+                    document.getElementById('valMetalness').innerText = parseFloat(value).toFixed(2);
+                }
+                if (prop === 'wireframe') mat.wireframe = value;
+                mat.needsUpdate = true;
+            });
+        }
+
+        // --- ANIMATION SYSTEM ---
+        function setupAnimations(clips) {
+            animationsList = clips || [];
+            const select = document.getElementById('animClipSelect');
+            select.innerHTML = '<option value="">(Tidak Ada Animasi Selected)</option>';
+
+            document.getElementById('animCount').innerText = animationsList.length;
+            const pillCount = document.getElementById('pillAnimCount');
+            if (pillCount) pillCount.innerText = animationsList.length;
+
+            if (animationsList.length > 0) {
+                mixer = new THREE.AnimationMixer(currentModel);
+                animationsList.forEach((clip, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = index;
+                    opt.textContent = clip.name || `Animasi #${index + 1}`;
+                    select.appendChild(opt);
+                });
+                select.selectedIndex = 1;
+                selectAnimClip(0);
+            }
+        }
+
+        function selectAnimClip(index) {
+            if (!mixer || index === "" || !animationsList[index]) return;
+
+            if (activeAction) activeAction.stop();
+            const clip = animationsList[index];
+            activeAction = mixer.clipAction(clip);
+            activeAction.play();
+
+            const btn = document.getElementById('btnPlayAnim');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+        }
+
+        function togglePlayAnimation() {
+            if (!activeAction) return;
+            const btn = document.getElementById('btnPlayAnim');
+            if (activeAction.isRunning() && !activeAction.paused) {
+                activeAction.paused = true;
+                btn.innerHTML = '<i class="fa-solid fa-play text-xs"></i>';
+            } else {
+                activeAction.paused = false;
+                if (!activeAction.isRunning()) activeAction.play();
+                btn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+            }
+        }
+
+        function setAnimSpeed(speed) {
+            if (mixer) mixer.timeScale = parseFloat(speed);
+        }
+
+        function scrubAnimation(percent) {
+            if (!activeAction) return;
+            const duration = activeAction.getClip().duration;
+            mixer.setTime((percent / 100) * duration);
+        }
+
+        // --- PRESET ANIMATION GENERATOR ---
+        function generateAndApplyAnimation() {
+            if (!currentModel) {
+                showToast('Muat model 3D terlebih dahulu!', 'error');
+                return;
+            }
+
+            const type = document.getElementById('genPreset').value;
+            const duration = parseFloat(document.getElementById('genDuration').value) || 3.0;
+
+            const times = [0, duration / 2, duration];
+            let track;
+
+            if (type === 'spin') {
+                const qInitial = currentModel.quaternion.clone();
+                const qMid = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI).multiply(qInitial);
+                const qEnd = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI * 2).multiply(qInitial);
+                const values = [
+                    qInitial.x, qInitial.y, qInitial.z, qInitial.w,
+                    qMid.x, qMid.y, qMid.z, qMid.w,
+                    qEnd.x, qEnd.y, qEnd.z, qEnd.w
+                ];
+                track = new THREE.QuaternionKeyframeTrack('.quaternion', times, values);
+
+            } else if (type === 'bounce') {
+                const baseY = currentModel.position.y;
+                const values = [
+                    currentModel.position.x, baseY, currentModel.position.z,
+                    currentModel.position.x, baseY + 1.2, currentModel.position.z,
+                    currentModel.position.x, baseY, currentModel.position.z
+                ];
+                track = new THREE.VectorKeyframeTrack('.position', times, values);
+
+            } else if (type === 'pulse') {
+                const sx = currentModel.scale.x;
+                const sy = currentModel.scale.y;
+                const sz = currentModel.scale.z;
+                const values = [
+                    sx, sy, sz,
+                    sx * 1.2, sy * 1.2, sz * 1.2,
+                    sx, sy, sz
+                ];
+                track = new THREE.VectorKeyframeTrack('.scale', times, values);
+
+            } else if (type === 'swing') {
+                const qInit = currentModel.quaternion.clone();
+                const qLeft = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.2).multiply(qInit);
+                const values = [
+                    qInit.x, qInit.y, qInit.z, qInit.w,
+                    qLeft.x, qLeft.y, qLeft.z, qLeft.w,
+                    qInit.x, qInit.y, qInit.z, qInit.w
+                ];
+                track = new THREE.QuaternionKeyframeTrack('.quaternion', times, values);
+            }
+
+            const clipName = `Generated_${type}_${animationsList.length + 1}`;
+            const newClip = new THREE.AnimationClip(clipName, duration, [track]);
+
+            animationsList.push(newClip);
+            setupAnimations(animationsList);
+            selectAnimClip(animationsList.length - 1);
+
+            showToast(`Animasi '${clipName}' berhasil ditambahkan ke model!`, 'success');
+        }
+
+        // --- AUTO-RIG & SMART NATURAL ANIMATION WIZARD ---
+        function openAutoRigModal() {
+            if (!currentModel) {
+                showToast('Muat model 3D terlebih dahulu!', 'error');
+                return;
+            }
+            document.getElementById('autoRigModal').classList.remove('hidden');
+        }
+
+        function closeAutoRigModal() {
+            document.getElementById('autoRigModal').classList.add('hidden');
+        }
+
+        function runAutoRigAndBake() {
+            if (!currentModel) return;
+
+            const liftHeight = parseFloat(document.getElementById('sliderLegLift').value) || 0.25;
+            const newClips = [];
+
+            if (document.getElementById('chkAnimWalk').checked) {
+                const dur = 1.2;
+                const times = [0, 0.3, 0.6, 0.9, 1.2];
+                const baseY = currentModel.position.y;
+                const baseZ = currentModel.position.z;
+
+                const posValues = [
+                    0, baseY, baseZ,
+                    0, baseY + liftHeight, baseZ + 0.1,
+                    0, baseY, baseZ,
+                    0, baseY + liftHeight, baseZ - 0.1,
+                    0, baseY, baseZ
+                ];
+                const posTrack = new THREE.VectorKeyframeTrack('.position', times, posValues);
+
+                const q0 = currentModel.quaternion.clone();
+                const qStep1 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.08).multiply(q0);
+                const qStep2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.08).multiply(q0);
+                const rotValues = [
+                    q0.x, q0.y, q0.z, q0.w,
+                    qStep1.x, qStep1.y, qStep1.z, qStep1.w,
+                    q0.x, q0.y, q0.z, q0.w,
+                    qStep2.x, qStep2.y, qStep2.z, qStep2.w,
+                    q0.x, q0.y, q0.z, q0.w
+                ];
+                const rotTrack = new THREE.QuaternionKeyframeTrack('.quaternion', times, rotValues);
+
+                newClips.push(new THREE.AnimationClip('Jalan_Natural_FootLift', dur, [posTrack, rotTrack]));
+            }
+
+            if (document.getElementById('chkAnimHighKnee').checked) {
+                const dur = 1.0;
+                const times = [0, 0.25, 0.5, 0.75, 1.0];
+                const baseY = currentModel.position.y;
+                const highLift = liftHeight * 1.8;
+
+                const posValues = [
+                    0, baseY, 0,
+                    0, baseY + highLift, 0,
+                    0, baseY, 0,
+                    0, baseY + highLift, 0,
+                    0, baseY, 0
+                ];
+                const posTrack = new THREE.VectorKeyframeTrack('.position', times, posValues);
+                newClips.push(new THREE.AnimationClip('Angkat_Kaki_HighKnee', dur, [posTrack]));
+            }
+
+            if (document.getElementById('chkAnimRun').checked) {
+                const dur = 0.6;
+                const times = [0, 0.15, 0.3, 0.45, 0.6];
+                const baseY = currentModel.position.y;
+
+                const posValues = [
+                    0, baseY, 0,
+                    0, baseY + (liftHeight * 1.4), 0.15,
+                    0, baseY, 0,
+                    0, baseY + (liftHeight * 1.4), -0.15,
+                    0, baseY, 0
+                ];
+                const posTrack = new THREE.VectorKeyframeTrack('.position', times, posValues);
+                newClips.push(new THREE.AnimationClip('Lari_FastRun', dur, [posTrack]));
+            }
+
+            if (document.getElementById('chkAnimJump').checked) {
+                const dur = 1.0;
+                const times = [0, 0.2, 0.5, 0.8, 1.0];
+                const baseY = currentModel.position.y;
+
+                const posValues = [
+                    0, baseY, 0,
+                    0, baseY - 0.2, 0,
+                    0, baseY + 1.8, 0,
+                    0, baseY, 0,
+                    0, baseY, 0
+                ];
+                const posTrack = new THREE.VectorKeyframeTrack('.position', times, posValues);
+                newClips.push(new THREE.AnimationClip('Meloncat_Jump', dur, [posTrack]));
+            }
+
+            if (document.getElementById('chkAnimIdle').checked) {
+                const dur = 2.0;
+                const times = [0, 1.0, 2.0];
+                const sx = currentModel.scale.x;
+                const sy = currentModel.scale.y;
+                const sz = currentModel.scale.z;
+
+                const sclValues = [
+                    sx, sy, sz,
+                    sx * 1.03, sy * 1.05, sz * 1.03,
+                    sx, sy, sz
+                ];
+                const sclTrack = new THREE.VectorKeyframeTrack('.scale', times, sclValues);
+                newClips.push(new THREE.AnimationClip('Idle_Breathing', dur, [sclTrack]));
+            }
+
+            newClips.forEach(c => animationsList.push(c));
+            setupAnimations(animationsList);
+            selectAnimClip(animationsList.length - newClips.length);
+
+            closeAutoRigModal();
+            showToast(`${newClips.length} Animasi Natural berhasil di-rig & di-bake!`, 'success');
+        }
+
+        // --- EXPORT TO GLB WITH ANIMATED PROGRESS BAR & SYNCHRONOUS DOWNLOAD ---
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        function setExportButtonsDisabled(disabled) {
+            ['exportBtn', 'mobileExportBtn', 'exportAllBtn', 'mobileExportAllBtn', 'btnDeckExportAll'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.disabled = disabled;
+                    el.classList.toggle('opacity-60', disabled);
+                    el.classList.toggle('pointer-events-none', disabled);
+                }
+            });
+        }
+
+        function exportGLB() {
+            if (isExportingInProgress) return;
+            if (!currentModel) {
+                showToast('Tidak ada model untuk diekspor!', 'error');
+                return;
+            }
+
+            if (typeof THREE.GLTFExporter === 'undefined') {
+                showToast('Komponen exporter belum dimuat sempurna.', 'error');
+                return;
+            }
+
+            isExportingInProgress = true;
+            setExportButtonsDisabled(true);
+
+            // Detach editor helpers before exporting clean GLB
+            if (transformControls) transformControls.detach();
+            if (heightGaugeObject) heightGaugeObject.visible = false;
+            if (boundingBoxHelper) boundingBoxHelper.visible = false;
+
+            const safeBaseName = (currentFileName || 'Model').trim() || 'Model';
+            const exportFileName = `GLB Studio_${safeBaseName}.glb`;
+
+            // Show animated progress modal
+            const progressModal = document.getElementById('exportProgressModal');
+            const progressBar = document.getElementById('exportProgressBar');
+            const percentText = document.getElementById('exportPercentText');
+            const statusText = document.getElementById('exportStatusText');
+            const fileLabel = document.getElementById('exportFileLabel');
+
+            if (fileLabel) fileLabel.innerText = exportFileName;
+            if (progressBar) progressBar.style.width = '12%';
+            if (percentText) percentText.innerText = '12%';
+            if (statusText) statusText.innerText = 'Menyiapkan mesh & material...';
+            if (progressModal) progressModal.classList.remove('hidden');
+
+            let fakeProgress = 12;
+            const progressTimer = setInterval(() => {
+                if (fakeProgress < 88) {
+                    fakeProgress += Math.floor(Math.random() * 12) + 5;
+                    if (fakeProgress > 88) fakeProgress = 88;
+                    if (progressBar) progressBar.style.width = `${fakeProgress}%`;
+                    if (percentText) percentText.innerText = `${fakeProgress}%`;
+                    if (statusText) {
+                        statusText.innerText = fakeProgress < 50
+                            ? 'Mengompilasi geometri & tekstur...'
+                            : 'Membungkus animasi ke biner GLB...';
+                    }
+                }
+            }, 130);
+
+            const exporter = new THREE.GLTFExporter();
+
+            const validAnimations = [];
+            if (animationsList && animationsList.length > 0) {
+                animationsList.forEach(clip => {
+                    if (clip && clip.tracks && clip.tracks.length > 0) {
+                        validAnimations.push(clip);
+                    }
+                });
+            }
+
+            const options = {
+                binary: true,
+                embedImages: true,
+                animations: validAnimations
+            };
+
+            function finishProgressAndSave(blob) {
+                clearInterval(progressTimer);
+                if (progressBar) progressBar.style.width = '100%';
+                if (percentText) percentText.innerText = '100%';
+                if (statusText) statusText.innerText = 'Selesai! Memulai unduhan...';
+
+                setTimeout(() => {
+                    if (progressModal) progressModal.classList.add('hidden');
+                    saveBlob(blob, exportFileName);
+                    showToast(`"${exportFileName}" berhasil diekspor! (${formatBytes(blob.size)})`, 'success');
+                    restoreHelpers();
+                    isExportingInProgress = false;
+                    setExportButtonsDisabled(false);
+                }, 320);
+            }
+
+            function doParse(exportOpts, isFallback) {
+                try {
+                    exporter.parse(
+                        currentModel,
+                        function (result) {
+                            try {
+                                let blob;
+                                if (result instanceof ArrayBuffer) {
+                                    blob = new Blob([result], { type: 'model/gltf-binary' });
+                                } else if (typeof result === 'object') {
+                                    const jsonStr = JSON.stringify(result, null, 2);
+                                    blob = new Blob([jsonStr], { type: 'application/json' });
+                                } else {
+                                    blob = new Blob([result], { type: 'model/gltf-binary' });
+                                }
+
+                                finishProgressAndSave(blob);
+                            } catch (err) {
+                                clearInterval(progressTimer);
+                                if (progressModal) progressModal.classList.add('hidden');
+                                console.error('Save Blob Error:', err);
+                                showToast('Gagal memproses unduhan: ' + err.message, 'error');
+                                restoreHelpers();
+                                isExportingInProgress = false;
+                                setExportButtonsDisabled(false);
+                            }
+                        },
+                        exportOpts
+                    );
+                } catch (err) {
+                    console.error('Export exception:', err);
+                    if (!isFallback && validAnimations.length > 0) {
+                        if (statusText) statusText.innerText = 'Mengoptimalkan kompatibilitas animasi...';
+                        doParse({ binary: true, embedImages: true, animations: [] }, true);
+                    } else {
+                        clearInterval(progressTimer);
+                        if (progressModal) progressModal.classList.add('hidden');
+                        showToast('Gagal mengekspor GLB: ' + err.message, 'error');
+                        restoreHelpers();
+                        isExportingInProgress = false;
+                        setExportButtonsDisabled(false);
+                    }
+                }
+            }
+
+            // Allow progress modal to paint before synchronous exporter runs
+            setTimeout(() => doParse(options, false), 60);
+        }
+
+        function restoreHelpers() {
+            if (currentModel && transformControls) transformControls.attach(currentModel);
+            if (heightGaugeObject) heightGaugeObject.visible = isGaugeVisible;
+            if (boundingBoxHelper) boundingBoxHelper.visible = isGaugeVisible;
+        }
+
+        function triggerDownloadFromBlob(blob, filename) {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.style.display = 'none';
+            link.href = url;
+            link.download = filename;
+            link.rel = 'noopener';
+
+            document.body.appendChild(link);
+            link.click();
+
+            setTimeout(() => {
+                if (document.body.contains(link)) {
+                    document.body.removeChild(link);
+                }
+                URL.revokeObjectURL(url);
+            }, 4000);
+        }
+
+        function triggerManualBlobDownload() {
+            if (!lastExportedBlob) {
+                showToast('File belum siap, silakan klik Ekspor ulang.', 'error');
+                return;
+            }
+            triggerDownloadFromBlob(lastExportedBlob, lastExportedFilename);
+            closeDownloadModal();
+        }
+
+        function saveBlob(blob, filename) {
+            lastExportedBlob = blob;
+            lastExportedFilename = filename;
+            const sizeStr = formatBytes(blob.size);
+
+            const modalBtn = document.getElementById('downloadModalBtn');
+            if (modalBtn) {
+                modalBtn.innerHTML = `<i class="fa-solid fa-download mr-1.5"></i> Unduh "${filename}" (${sizeStr})`;
+            }
+
+            const modalSizeText = document.getElementById('modalSizeText');
+            if (modalSizeText) {
+                modalSizeText.innerText = `File: ${filename} (${sizeStr})`;
+            }
+
+            // Immediate primary download
+            triggerDownloadFromBlob(blob, filename);
+
+            // Show backup download dialog in case mobile WebView blocks automatic click
+            const modal = document.getElementById('downloadModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+            }
+        }
+
+        function closeDownloadModal() {
+            const modal = document.getElementById('downloadModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // --- BATCH EXPORT & DOWNLOAD ALL FILES AT ONCE ---
+        function parseModelToGLBArrayBuffer(modelObj, animClips) {
+            return new Promise((resolve, reject) => {
+                const exporter = new THREE.GLTFExporter();
+                const validAnimations = (animClips || []).filter(clip => clip && clip.tracks && clip.tracks.length > 0);
+                const opts = {
+                    binary: true,
+                    embedImages: true,
+                    animations: validAnimations
+                };
+
+                try {
+                    exporter.parse(
+                        modelObj,
+                        function (result) {
+                            if (result instanceof ArrayBuffer) {
+                                resolve(result);
+                            } else {
+                                const jsonStr = JSON.stringify(result, null, 2);
+                                resolve(new TextEncoder().encode(jsonStr).buffer);
+                            }
+                        },
+                        opts
+                    );
+                } catch (err) {
+                    if (validAnimations.length > 0) {
+                        try {
+                            exporter.parse(
+                                modelObj,
+                                function (result) {
+                                    if (result instanceof ArrayBuffer) {
+                                        resolve(result);
+                                    } else {
+                                        const jsonStr = JSON.stringify(result, null, 2);
+                                        resolve(new TextEncoder().encode(jsonStr).buffer);
+                                    }
+                                },
+                                { binary: true, embedImages: true, animations: [] }
+                            );
+                        } catch (fallbackErr) {
+                            reject(fallbackErr);
+                        }
+                    } else {
+                        reject(err);
+                    }
+                }
+            });
+        }
+
+        async function exportAllGLB() {
+            if (isExportingInProgress) return;
+            if (!loadedCharacters || loadedCharacters.length === 0) {
+                showToast('Tidak ada karakter untuk diekspor!', 'error');
+                return;
+            }
+
+            if (loadedCharacters.length === 1) {
+                exportGLB();
+                return;
+            }
+
+            isExportingInProgress = true;
+            setExportButtonsDisabled(true);
+            saveCurrentCharacterState();
+
+            if (transformControls) transformControls.detach();
+            if (heightGaugeObject) heightGaugeObject.visible = false;
+            if (boundingBoxHelper) boundingBoxHelper.visible = false;
+
+            const total = loadedCharacters.length;
+            const zipFileName = `GLB_Studio_Batch_${total}_Karakter.zip`;
+
+            const progressModal = document.getElementById('exportProgressModal');
+            const progressBar = document.getElementById('exportProgressBar');
+            const percentText = document.getElementById('exportPercentText');
+            const statusText = document.getElementById('exportStatusText');
+            const fileLabel = document.getElementById('exportFileLabel');
+
+            if (fileLabel) fileLabel.innerText = zipFileName;
+            if (progressBar) progressBar.style.width = '5%';
+            if (percentText) percentText.innerText = '5%';
+            if (statusText) statusText.innerText = `Menyiapkan ${total} file karakter 3D...`;
+            if (progressModal) progressModal.classList.remove('hidden');
+
+            try {
+                const zip = typeof JSZip !== 'undefined' ? new JSZip() : null;
+                const individualFiles = [];
+                const usedNames = new Map();
+
+                for (let i = 0; i < total; i++) {
+                    const charItem = loadedCharacters[i];
+                    let baseOutName = `GLB Studio_${charItem.name || ('Karakter_' + (i + 1))}`;
+                    const count = usedNames.get(baseOutName) || 0;
+                    usedNames.set(baseOutName, count + 1);
+                    const finalFileName = count > 0 ? `${baseOutName} (${count + 1}).glb` : `${baseOutName}.glb`;
+
+                    const pct = Math.round(((i + 0.5) / total) * 85) + 5;
+                    if (progressBar) progressBar.style.width = `${pct}%`;
+                    if (percentText) percentText.innerText = `${pct}%`;
+                    if (statusText) statusText.innerText = `Mengompilasi (${i + 1}/${total}): ${finalFileName}`;
+
+                    await new Promise(r => setTimeout(r, 40));
+
+                    const arrayBuf = await parseModelToGLBArrayBuffer(charItem.modelWrapper, charItem.animations);
+                    if (zip) {
+                        zip.file(finalFileName, arrayBuf);
+                    }
+                    individualFiles.push({
+                        name: finalFileName,
+                        blob: new Blob([arrayBuf], { type: 'model/gltf-binary' })
+                    });
+                }
+
+                if (zip) {
+                    if (progressBar) progressBar.style.width = '94%';
+                    if (percentText) percentText.innerText = '94%';
+                    if (statusText) statusText.innerText = 'Membungkus paket ZIP semua karakter...';
+
+                    const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+                    if (progressBar) progressBar.style.width = '100%';
+                    if (percentText) percentText.innerText = '100%';
+                    if (statusText) statusText.innerText = 'Selesai! Mengunduh paket ZIP...';
+
+                    await new Promise(r => setTimeout(r, 340));
+                    if (progressModal) progressModal.classList.add('hidden');
+
+                    saveBlob(zipBlob, zipFileName);
+                    showToast(`${total} file GLB berhasil dikemas ke "${zipFileName}"!`, 'success');
+                } else {
+                    if (progressModal) progressModal.classList.add('hidden');
+                    for (let j = 0; j < individualFiles.length; j++) {
+                        saveBlob(individualFiles[j].blob, individualFiles[j].name);
+                        await new Promise(r => setTimeout(r, 400));
+                    }
+                    showToast(`${total} file GLB berhasil diekspor!`, 'success');
+                }
+            } catch (err) {
+                console.error('Batch export error:', err);
+                if (progressModal) progressModal.classList.add('hidden');
+                showToast('Gagal mengekspor batch: ' + err.message, 'error');
+            } finally {
+                restoreHelpers();
+                isExportingInProgress = false;
+                setExportButtonsDisabled(false);
+            }
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        let toastTimeout = null;
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+            if (!toast || !toastMsg || !toastIcon) return;
+
+            toastMsg.innerText = msg;
+
+            if (type === 'success') {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else if (type === 'error') {
+                toastIcon.className = 'fa-solid fa-circle-xmark text-rose-400 text-base';
+            } else {
+                toastIcon.className = 'fa-solid fa-circle-info text-gray-300 text-base';
+            }
+            toast.className = 'fixed bottom-6 right-6 bg-[#0C0C0C] text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transition-all transform translate-y-0 opacity-100 z-50';
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0', 'pointer-events-none');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3500);
+        }
+
+        // --- UI TOGGLES & TAB SWITCHING ---
+        function switchTab(tabId) {
+            const tabs = ['tab-metrics', 'tab-transform', 'tab-materials'];
+            tabs.forEach(id => {
+                const content = document.getElementById(id);
+                const btn = document.getElementById('btn-' + id);
+                const railBtn = document.getElementById('rail-' + id);
+                if (id === tabId) {
+                    if (content) content.classList.remove('hidden');
+                    if (btn) {
+                        btn.classList.add('font-bold', 'text-[#0C0C0C]');
+                        btn.classList.remove('font-medium', 'text-gray-400');
+                    }
+                    if (railBtn) {
+                        railBtn.className = 'rail-btn w-11 h-11 rounded-2xl bg-white text-[#0C0C0C] flex items-center justify-center transition shadow-md';
+                    }
+                } else {
+                    if (content) content.classList.add('hidden');
+                    if (btn) {
+                        btn.classList.remove('font-bold', 'text-[#0C0C0C]');
+                        btn.classList.add('font-medium', 'text-gray-400');
+                    }
+                    if (railBtn) {
+                        railBtn.className = 'rail-btn w-11 h-11 rounded-2xl text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center transition';
+                    }
+                }
+            });
+        }
+
+        function openSidebarAndSwitchTab(tabId) {
+            if (!isSidebarOpen) {
+                toggleSidebar();
+            }
+            switchTab(tabId);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const openBtn = document.getElementById('openEditorFloatingBtn');
+            if (!sidebar) return;
+
+            isSidebarOpen = !isSidebarOpen;
+            if (isSidebarOpen) {
+                sidebar.classList.remove('hidden');
+                if (openBtn) openBtn.classList.add('hidden');
+            } else {
+                sidebar.classList.add('hidden');
+                if (openBtn) openBtn.classList.remove('hidden');
+            }
+            requestAnimationFrame(() => onWindowResize());
+        }
+
+        function switchAnimSubTab(subId) {
+            const subs = ['sub-existing', 'sub-generator'];
+            subs.forEach(id => {
+                const content = document.getElementById(id);
+                const btn = document.getElementById('btn-' + id);
+                if (id === subId) {
+                    if (content) content.classList.remove('hidden');
+                    if (btn) {
+                        btn.className = "px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#0C0C0C] text-white transition cursor-pointer";
+                    }
+                } else {
+                    if (content) content.classList.add('hidden');
+                    if (btn) {
+                        btn.className = "px-2.5 py-1 text-[10px] font-semibold rounded-lg text-gray-500 hover:text-[#0C0C0C] transition cursor-pointer";
+                    }
+                }
+            });
+        }
+
+        // --- VIEWPORT CONTROLS ---
+        function resetCameraView() {
+            if (!camera || !controls) return;
+            if (currentModel) {
+                focusOnCharacter(true);
+            } else {
+                camera.position.set(10, 8, 15);
+                controls.target.set(0, 0, 0);
+                controls.update();
+            }
+        }
+
+        let isGridVisible = true;
+        function toggleGrid() {
+            isGridVisible = !isGridVisible;
+            if (gridHelper) gridHelper.visible = isGridVisible;
+            if (floorMesh) floorMesh.visible = isGridVisible;
+            showToast(isGridVisible ? 'Grid ditampilkan' : 'Grid disembunyikan', 'info');
+        }
+
+        function toggleHeightGauge() {
+            isGaugeVisible = !isGaugeVisible;
+            const btn = document.getElementById('btnGauge');
+            if (btn) {
+                if (isGaugeVisible) {
+                    btn.className = "w-8 h-8 rounded-xl bg-[#0C0C0C] text-white flex items-center justify-center transition";
+                } else {
+                    btn.className = "w-8 h-8 rounded-xl text-gray-600 hover:bg-gray-100 flex items-center justify-center transition";
+                }
+            }
+            updateHeightGauge();
+        }
+
+        let envMode = 0;
+        function toggleEnvironment() {
+            envMode = (envMode + 1) % 3;
+            if (envMode === 0) {
+                scene.background.setHex(0x090d16);
+                showToast('Tema Latar: Studio Gelap', 'info');
+            } else if (envMode === 1) {
+                scene.background.setHex(0x1e293b);
+                showToast('Tema Latar: Abu Studio', 'info');
+            } else if (envMode === 2) {
+                scene.background.setHex(0x030712);
+                showToast('Tema Latar: Deep Cyber', 'info');
+            }
+        }
+
+        // --- ANIMATION LOOP & OVERLAY POSITIONS ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+            if (mixer) {
+                mixer.update(delta);
+                if (activeAction && activeAction.getClip()) {
+                    const time = activeAction.time;
+                    const duration = activeAction.getClip().duration;
+                    const scrubber = document.getElementById('animScrubber');
+                    if (scrubber && duration > 0) {
+                        scrubber.value = ((time % duration) / duration) * 100;
+                    }
+                }
+            }
+
+            if (controls) controls.update();
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+
+            updateHeightBadgeOverlayPosition();
+            updateDirectionBadgeOverlayPositions();
+        }
+
+        function updateDirectionBadgeOverlayPositions() {
+            if (!isDirLabelsVisible || !camera) return;
+
+            const container = document.getElementById('canvasContainer');
+            if (!container) return;
+
+            const widthHalf = container.clientWidth / 2;
+            const heightHalf = container.clientHeight / 2;
+
+            let dist = 3.5;
+            if (currentModel) {
+                const box = computeAccurateBounds(currentModel);
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                dist = Math.max(size.x, size.z) / 2 + 1.0;
+            }
+
+            const points = {
+                badgeFront: new THREE.Vector3(0, 0.2, dist),
+                badgeBack: new THREE.Vector3(0, 0.2, -dist),
+                badgeLeft: new THREE.Vector3(-dist, 0.2, 0),
+                badgeRight: new THREE.Vector3(dist, 0.2, 0)
+            };
+
+            for (const [id, vec] of Object.entries(points)) {
+                const badge = document.getElementById(id);
+                if (!badge) continue;
+
+                const projected = vec.clone().project(camera);
+
+                if (projected.z > 1) {
+                    badge.classList.add('hidden');
+                    continue;
+                }
+
+                const x = (projected.x * widthHalf) + widthHalf;
+                const y = -(projected.y * heightHalf) + heightHalf;
+
+                badge.classList.remove('hidden');
+                badge.style.left = `${x}px`;
+                badge.style.top = `${y}px`;
+                badge.style.transform = 'translate(-50%, -50%)';
+            }
+        }
+
+        function updateHeightBadgeOverlayPosition() {
+            const badge = document.getElementById('heightBadge');
+            if (!badge || !isGaugeVisible || !currentModel || !camera) return;
+
+            const box = computeAccurateBounds(currentModel);
+            const topCenter = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.3, (box.min.z + box.max.z) / 2);
+            
+            topCenter.project(camera);
+
+            if (topCenter.z > 1) {
+                badge.style.display = 'none';
+                return;
+            }
+
+            const container = document.getElementById('canvasContainer');
+            if (!container) return;
+            const widthHalf = container.clientWidth / 2;
+            const heightHalf = container.clientHeight / 2;
+
+            const x = (topCenter.x * widthHalf) + widthHalf;
+            const y = -(topCenter.y * heightHalf) + heightHalf;
+
+            badge.style.display = 'flex';
+            badge.style.left = `${x}px`;
+            badge.style.top = `${y}px`;
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvasContainer');
+            if (!container || !camera || !renderer) return;
+
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w <= 0 || h <= 0) return;
+
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(w, h);
+        }
+
+        if (document.readyState === 'complete') {
+            initScene();
+        } else {
+            window.addEventListener('load', initScene);
+            document.addEventListener('DOMContentLoaded', initScene);
+        }
+    </script>
+</body>
+</html>
